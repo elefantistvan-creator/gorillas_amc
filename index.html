@@ -97,26 +97,19 @@
   #styleSel{display:flex;gap:8px;margin-bottom:2px}
   #styleSel .btn{padding:10px 18px;font-size:17px}
   #styleSel .btn.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1606;border-color:rgba(255,230,150,.5)}
-  #retroPanel{position:fixed;bottom:10px;z-index:6;display:none;grid-template-columns:auto auto;gap:6px 10px;align-items:center;
-    background:rgba(12,18,34,.86);border:1.5px solid rgba(255,255,255,.15);border-radius:14px;padding:8px 10px;
+  #retroPanel{position:fixed;bottom:6px;z-index:6;display:none;grid-template-columns:auto auto;gap:4px 8px;align-items:center;justify-items:center;
+    background:rgba(12,18,34,.72);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:4px 6px;
     font-family:'Anton',Impact,sans-serif;letter-spacing:.06em;color:#e9edf3;touch-action:manipulation;user-select:none;-webkit-user-select:none}
   #retroPanel.on{display:grid} #retroPanel.l{left:66px} #retroPanel.r{right:66px}
-  #retroPanel.up{bottom:auto;top:64px} #retroPanel.up #rPad{bottom:auto;top:calc(100% + 8px)}
-  #retroPanel .rrow{display:flex;align-items:center;gap:6px}
-  #retroPanel .rrow span{width:54px;font-size:13px;color:#9aa6b8}
-  #retroPanel .rb{width:42px;height:42px;border-radius:10px;font:inherit;font-size:24px;line-height:1;background:rgba(30,44,70,.95);color:#fff;border:1px solid rgba(255,255,255,.22);padding:0}
+  #retroPanel .rrow{display:flex;align-items:center;gap:3px}
+  #retroPanel .rrow span{font-size:10px;color:#9aa6b8;margin-right:2px}
+  #retroPanel .rb{width:32px;height:30px;border-radius:7px;font:inherit;font-size:18px;line-height:1;background:rgba(30,44,70,.95);color:#fff;border:1px solid rgba(255,255,255,.22);padding:0}
   #retroPanel .rb:active{background:rgba(60,80,120,.95)}
-  #retroPanel .rv{min-width:66px;height:42px;border-radius:10px;font:inherit;font-size:22px;background:#0b1222;color:#ffd166;border:1px solid rgba(255,209,102,.55);padding:0 6px}
-  #rThrow{grid-column:2;grid-row:1/3;width:84px;height:84px;border-radius:50%;font:inherit;font-size:16px;letter-spacing:.08em;color:#1d1606;
-    background:linear-gradient(180deg,var(--gold),var(--gold2));border:1px solid rgba(255,230,150,.5);box-shadow:0 3px 0 #0a0f1f}
-  #rThrow:active{transform:translateY(2px);box-shadow:0 1px 0 #0a0f1f}
-  #rPad{position:absolute;bottom:calc(100% + 8px);left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
-    background:rgba(12,18,34,.96);padding:8px;border-radius:12px;border:1.5px solid rgba(255,255,255,.15)}
-  #rPad[hidden]{display:none}
-  #rPad b{grid-column:1/-1;text-align:center;font-weight:400;font-size:13px;color:#9aa6b8}
-  #rPadVal{grid-column:1/-1;text-align:center;font-size:28px;color:#ffd166;min-height:34px}
-  #rPad button{height:44px;border-radius:10px;font:inherit;font-size:22px;background:rgba(30,44,70,.95);color:#fff;border:1px solid rgba(255,255,255,.2)}
-  #rPad button.ok{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1606}
+  #retroPanel .rv{min-width:38px;text-align:center;font-weight:400;font-size:17px;color:#ffd166}
+  #rThrow{grid-column:1/-1;width:100%;height:28px;border-radius:7px;font:inherit;font-size:13px;letter-spacing:.1em;color:#1d1606;
+    background:linear-gradient(180deg,var(--gold),var(--gold2));border:1px solid rgba(255,230,150,.5);box-shadow:0 2px 0 #0a0f1f}
+  #rThrow:active{transform:translateY(2px);box-shadow:0 0 0 #0a0f1f}
+  #retroPanel.up{bottom:auto;top:64px}
 </style>
 </head>
 <body>
@@ -125,14 +118,9 @@
 <div id="builds"></div>
 <div id="ammo"></div>
 <div id="retroPanel" aria-label="Retro aiming">
-  <div class="rrow"><span>ANGLE</span><button class="rb" data-k="ang" data-d="-1" aria-label="Angle down">−</button><button class="rv" data-k="ang" id="rvAng">45°</button><button class="rb" data-k="ang" data-d="1" aria-label="Angle up">+</button></div>
-  <div class="rrow"><span>POWER</span><button class="rb" data-k="pow" data-d="-1" aria-label="Power down">−</button><button class="rv" data-k="pow" id="rvPow">50</button><button class="rb" data-k="pow" data-d="1" aria-label="Power up">+</button></div>
+  <div class="rrow"><span>ANGLE</span><button class="rb" data-k="ang" data-d="-1" aria-label="Angle down">−</button><b class="rv" id="rvAng">45°</b><button class="rb" data-k="ang" data-d="1" aria-label="Angle up">+</button></div>
+  <div class="rrow"><span>POWER</span><button class="rb" data-k="pow" data-d="-1" aria-label="Power down">−</button><b class="rv" id="rvPow">50</b><button class="rb" data-k="pow" data-d="1" aria-label="Power up">+</button></div>
   <button id="rThrow">THROW</button>
-  <div id="rPad" hidden><b id="rPadLab">ANGLE</b><div id="rPadVal"></div>
-    <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
-    <button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
-    <button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button>
-    <button data-n="del">⌫</button><button data-n="0">0</button><button data-n="ok" class="ok">OK</button></div>
 </div>
 <div id="top">
   <button class="ico" id="bPause" aria-label="Pause"><i></i><i></i></button>
@@ -213,7 +201,7 @@
       <p>The harder and longer you pull, the more your hand trembles. You have 10 seconds per turn.</p>
       <p><b>Bananas</b> (bottom): <b>Banana</b> plain · <b>Drill</b> bores through buildings · <b>Split</b> splits into three at the top · <b>Bounce</b> bounces three times, then stays there as a mine that hurts anyone who comes close · <b>Fire</b> leaves flames that burn for 2 turns · <b>Atom</b> huge blast (30%). Special bananas are earned every time your banana damages the opponent (a hit or a near hit), always in this order: Bounce → Split → Drill → Fire → Atom, then again from the start. They last for the whole match.</p>
       <p><b>Jump</b> ◀ ▶ (green): up to 2 hops before you throw, and 1 retreat hop in the 3 seconds after your banana lands — every turn. Some roofs are <b>rotten</b>, and you can't tell which until you land on one: it cracks. Hop off by the end of your next turn, or the storey collapses under you (20%). Jump back onto a cracked roof and it goes at once. Falling hurts too: 15% for every storey, so shooting the roof out from under someone pays off.</p>
-      <p><b>Retro</b> (choose it on the main menu): like the 1991 original. Type the <b>angle</b> and <b>power</b> with the − / + buttons (hold to speed up) or tap the number to key it in, then THROW. No jumps, no decoy, no aim preview — only the faint dotted path of your own last throw stays. The wind is steady for the whole round. No time limit on one phone; online 60 seconds (the clock shows only in the last 10).</p>
+      <p><b>Retro</b> (choose it on the main menu): like the 1991 original. Set the <b>angle</b> and <b>power</b> with the − / + buttons (hold to speed up), then THROW. The first hit wins the round. No jumps, no decoy, no aim preview — only the faint dotted path of your own last throw stays. The wind is steady for the whole round. No time limit on one phone; online 60 seconds (the clock shows only in the last 10).</p>
       <p><b>New here?</b> Against the CPU or with 2 players on one phone the extras open one by one: a new one after every round you play (the ??? buttons). Online, and in God mode, everything is open.</p>
       <p><b>Builds</b> (left column) take your whole turn and work once per round (they refill when a new round starts): <b>Floor+</b> / <b>Floor−</b> raise or lower the whole roof you stand on · <b>Shield</b> held in your hand: a banana that would hit you flies back flat toward the thrower (then the shield is gone); otherwise it soaks 30% blast damage (the drill goes through) · <b>Decoy</b> armed before your throw, doesn't take the turn: when your banana lands, a fake gorilla leaps out of you onto a neighbouring roof, like a real jump, while you vanish: they only see the decoy until your next turn (if they pop it, you show up again).</p>
       <p><b>Hidden tricks</b> (purple), your opponent doesn't see them: <b>Umbrella</b> catches the next banana (not the drill) · <b>Wind</b> twists the wind for their next throw, while their arrow still shows the old one · <b>Time</b> they get only 4 seconds next turn · <b>Invisible</b> armed before your throw, doesn't take the turn: when your banana lands you vanish for their next 2 turns (they only see you in their last 2 seconds), and you can hop around unseen.</p>
@@ -244,7 +232,7 @@
     <p id="joinStatus"></p>
     <button class="btn ghost" id="bBack2">BACK</button>
   </div>
-  <p style="font-size:11px;opacity:.45;margin-top:10px">build 34</p>
+  <p style="font-size:11px;opacity:.45;margin-top:10px">build 35</p>
 </div>
 <div id="unlockToast" style="position:fixed;left:50%;top:64px;transform:translateX(-50%);display:none;z-index:8;max-width:80vw;padding:8px 14px;border-radius:10px;background:rgba(10,14,28,.9);border:1px solid rgba(255,209,102,.6);color:#e8eef8;font:600 14px system-ui;text-align:center;pointer-events:none"></div>
 <div id="rpause" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.6);z-index:7;color:#ffd166;font:700 26px system-ui;pointer-events:none;text-shadow:0 2px 8px #000"><span>paused</span></div>
@@ -1056,6 +1044,7 @@ function blastHits(x,y,r,by,shot,full,direct,type){
 }
 function damageApe(ape,dmg,by){
   SND.oof(dmg);
+  if(retro) dmg=ape.hp;   // retró: az első találat eldönti a kört
   ape.hp=Math.max(0,ape.hp-dmg);
   floaters.push({x:ape.x,y:ape.y-95,text:`-${dmg}%`,t:0,col:dmg>=20?'#ff5a4e':'#ffd166'});
   vib(dmg>=20?[40,30,40]:25);
@@ -1304,17 +1293,17 @@ let last=performance.now();
 const FIX=1/120; let simAcc=0;   // fixed physics step: identical results on every device
 // ---------- RETRO panel ----------
 let styleSel=loadName('amc_style','modern');
-const rPanel=document.getElementById('retroPanel'), rPad=document.getElementById('rPad');
-let padKey=null, padBuf='', rpShown=null, rpSide=null;
+const rPanel=document.getElementById('retroPanel');
+let rpShown=null, rpSide=null;
 const R_LIM={ang:[0,90],pow:[1,100]};
 function retroCanAct(){ return retro && inGame && !paused && !remotePaused && Net.myTurn() && !(GM==='cpu'&&turn===1) && !shotActive && !bananas.length && !roundOver && turnWait<=0 && shooter().alive && !shooter().jump; }
 function retroShow(){
   const on=retroCanAct(), sd=turn===0?'l':'r';
-  if(on!==rpShown){ rPanel.classList.toggle('on',on); rpShown=on; if(!on){ rPad.hidden=true; padKey=null; } }
+  if(on!==rpShown){ rPanel.classList.toggle('on',on); rpShown=on; }
   if(on && sd!==rpSide){ rPanel.classList.toggle('l',sd==='l'); rPanel.classList.toggle('r',sd==='r'); rpSide=sd; }
   if(on){ // ha a gorilla alacsonyan áll és a panel eltakarná, a panel felülre ugrik
-    const sh=shooter(), gx=offX+sh.x*scale, gy=offY+(sh.y-130)*scale, ph=rPanel.offsetHeight||110, pw=rPanel.offsetWidth||330;
-    const px0=sd==='l'?66:CW-66-pw, hit=gy>CH-10-ph-6 && gx>px0-20 && gx<px0+pw+20;
+    const sh=shooter(), gx=offX+sh.x*scale, gy=offY+(sh.y-130)*scale, ph=rPanel.offsetHeight||74, pw=rPanel.offsetWidth||300;
+    const px0=sd==='l'?66:CW-66-pw, hit=gy>CH-6-ph-6 && gx>px0-20 && gx<px0+pw+20;
     if(hit!==rPanel.classList.contains('up')) rPanel.classList.toggle('up',hit); }
   if(on){ const v=retroVals[turn]; const a=v.ang+'°', p=String(v.pow);
     if(rvAng.textContent!==a) rvAng.textContent=a; if(rvPow.textContent!==p) rvPow.textContent=p; }
@@ -1329,19 +1318,9 @@ rPanel.querySelectorAll('.rb').forEach(b=>{
   b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(!retroCanAct()) return; n=0; retroStep(b.dataset.k,+b.dataset.d); vib(8); tmr=setTimeout(rep,380); });
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
 });
-// a számra koppintva saját számbillentyűzet (a telefoné nem ugrik fel)
-rPanel.querySelectorAll('.rv').forEach(b=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(!retroCanAct()) return;
-  padKey=b.dataset.k; padBuf=''; document.getElementById('rPadLab').textContent=padKey==='ang'?'ANGLE (0–90)':'POWER (1–100)';
-  document.getElementById('rPadVal').textContent=''; rPad.hidden=false; }));
-rPad.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation();
-  const n=b.dataset.n, out=document.getElementById('rPadVal');
-  if(n==='del') padBuf=padBuf.slice(0,-1);
-  else if(n==='ok'){ if(padBuf!=='' && padKey){ const L=R_LIM[padKey]; retroVals[turn][padKey]=Math.max(L[0],Math.min(L[1],parseInt(padBuf,10))); } rPad.hidden=true; padKey=null; retroShow(); return; }
-  else if(padBuf.length<3) padBuf=(padBuf+n).replace(/^0+(?=\d)/,'');
-  out.textContent=padBuf; vib(6); }));
 rPanel.addEventListener('pointerdown',e=>e.stopPropagation());
 document.getElementById('rThrow').addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(!retroCanAct()) return;
-  rPad.hidden=true; padKey=null; hintT=0;
+  hintT=0;
   const v=retroVals[turn], deg=v.ang, a=(side()>0?deg:180-deg)*Math.PI/180, spd=v.pow/100*S.speed;
   let tp=BTYPES[selType[turn]]; if(ammo[turn][tp.id]===0) tp=BTYPES[0];
   const msg={t:'throw',by:turn,n:actNo,vx:Math.cos(a)*spd,vy:-Math.sin(a)*spd,type:tp.id,ph:Math.random()*20,pt:v.pow,pa:Math.round(a*180/Math.PI)};
