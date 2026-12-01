@@ -93,6 +93,30 @@
   #codeIn{font:800 40px system-ui;letter-spacing:.2em;width:200px;text-align:center;text-transform:uppercase;border-radius:10px;border:0;padding:8px;margin:8px 0}
   #rotate{position:fixed;inset:0;background:#111;display:none;align-items:center;justify-content:center;font-size:20px}
   @media (orientation:portrait){ #rotate.need{display:flex} }
+  /* RETRO mód: szög + erő panel a soron lévő játékos oldalán, saját számbillentyűzettel */
+  #styleSel{display:flex;gap:8px;margin-bottom:2px}
+  #styleSel .btn{padding:10px 18px;font-size:17px}
+  #styleSel .btn.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1606;border-color:rgba(255,230,150,.5)}
+  #retroPanel{position:fixed;bottom:10px;z-index:6;display:none;grid-template-columns:auto auto;gap:6px 10px;align-items:center;
+    background:rgba(12,18,34,.86);border:1.5px solid rgba(255,255,255,.15);border-radius:14px;padding:8px 10px;
+    font-family:'Anton',Impact,sans-serif;letter-spacing:.06em;color:#e9edf3;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #retroPanel.on{display:grid} #retroPanel.l{left:66px} #retroPanel.r{right:66px}
+  #retroPanel.up{bottom:auto;top:64px} #retroPanel.up #rPad{bottom:auto;top:calc(100% + 8px)}
+  #retroPanel .rrow{display:flex;align-items:center;gap:6px}
+  #retroPanel .rrow span{width:54px;font-size:13px;color:#9aa6b8}
+  #retroPanel .rb{width:42px;height:42px;border-radius:10px;font:inherit;font-size:24px;line-height:1;background:rgba(30,44,70,.95);color:#fff;border:1px solid rgba(255,255,255,.22);padding:0}
+  #retroPanel .rb:active{background:rgba(60,80,120,.95)}
+  #retroPanel .rv{min-width:66px;height:42px;border-radius:10px;font:inherit;font-size:22px;background:#0b1222;color:#ffd166;border:1px solid rgba(255,209,102,.55);padding:0 6px}
+  #rThrow{grid-column:2;grid-row:1/3;width:84px;height:84px;border-radius:50%;font:inherit;font-size:16px;letter-spacing:.08em;color:#1d1606;
+    background:linear-gradient(180deg,var(--gold),var(--gold2));border:1px solid rgba(255,230,150,.5);box-shadow:0 3px 0 #0a0f1f}
+  #rThrow:active{transform:translateY(2px);box-shadow:0 1px 0 #0a0f1f}
+  #rPad{position:absolute;bottom:calc(100% + 8px);left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+    background:rgba(12,18,34,.96);padding:8px;border-radius:12px;border:1.5px solid rgba(255,255,255,.15)}
+  #rPad[hidden]{display:none}
+  #rPad b{grid-column:1/-1;text-align:center;font-weight:400;font-size:13px;color:#9aa6b8}
+  #rPadVal{grid-column:1/-1;text-align:center;font-size:28px;color:#ffd166;min-height:34px}
+  #rPad button{height:44px;border-radius:10px;font:inherit;font-size:22px;background:rgba(30,44,70,.95);color:#fff;border:1px solid rgba(255,255,255,.2)}
+  #rPad button.ok{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1606}
 </style>
 </head>
 <body>
@@ -100,6 +124,16 @@
 <button id="shoot" class="btn right">HOLD</button>
 <div id="builds"></div>
 <div id="ammo"></div>
+<div id="retroPanel" aria-label="Retro aiming">
+  <div class="rrow"><span>ANGLE</span><button class="rb" data-k="ang" data-d="-1" aria-label="Angle down">−</button><button class="rv" data-k="ang" id="rvAng">45°</button><button class="rb" data-k="ang" data-d="1" aria-label="Angle up">+</button></div>
+  <div class="rrow"><span>POWER</span><button class="rb" data-k="pow" data-d="-1" aria-label="Power down">−</button><button class="rv" data-k="pow" id="rvPow">50</button><button class="rb" data-k="pow" data-d="1" aria-label="Power up">+</button></div>
+  <button id="rThrow">THROW</button>
+  <div id="rPad" hidden><b id="rPadLab">ANGLE</b><div id="rPadVal"></div>
+    <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+    <button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+    <button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button>
+    <button data-n="del">⌫</button><button data-n="0">0</button><button data-n="ok" class="ok">OK</button></div>
+</div>
 <div id="top">
   <button class="ico" id="bPause" aria-label="Pause"><i></i><i></i></button>
   <button class="ico" id="bMenu" aria-label="Menu"><b></b><b></b><b></b></button>
@@ -144,6 +178,7 @@
   <h1><img src="logo.png" alt="GORILLAS AMC"></h1>
   <div id="menu" class="box">
     <button class="btn" id="mCont" style="display:none">CONTINUE</button>
+    <div id="styleSel" role="group" aria-label="Game style"><button class="btn alt" data-s="modern">MODERN</button><button class="btn alt" data-s="retro">RETRO</button></div>
     <button class="btn" id="mPlay">PLAY</button>
     <button class="btn alt" id="mOnline">ONLINE</button>
     <button class="btn alt" id="mSettings">SETTINGS</button>
@@ -178,6 +213,7 @@
       <p>The harder and longer you pull, the more your hand trembles. You have 10 seconds per turn.</p>
       <p><b>Bananas</b> (bottom): <b>Banana</b> plain · <b>Drill</b> bores through buildings · <b>Split</b> splits into three at the top · <b>Bounce</b> bounces three times, then stays there as a mine that hurts anyone who comes close · <b>Fire</b> leaves flames that burn for 2 turns · <b>Atom</b> huge blast (30%). Special bananas are earned every time your banana damages the opponent (a hit or a near hit), always in this order: Bounce → Split → Drill → Fire → Atom, then again from the start. They last for the whole match.</p>
       <p><b>Jump</b> ◀ ▶ (green): up to 2 hops before you throw, and 1 retreat hop in the 3 seconds after your banana lands — every turn. Some roofs are <b>rotten</b>, and you can't tell which until you land on one: it cracks. Hop off by the end of your next turn, or the storey collapses under you (20%). Jump back onto a cracked roof and it goes at once. Falling hurts too: 15% for every storey, so shooting the roof out from under someone pays off.</p>
+      <p><b>Retro</b> (choose it on the main menu): like the 1991 original. Type the <b>angle</b> and <b>power</b> with the − / + buttons (hold to speed up) or tap the number to key it in, then THROW. No jumps, no decoy, no aim preview — only the faint dotted path of your own last throw stays. The wind is steady for the whole round. No time limit on one phone; online 60 seconds (the clock shows only in the last 10).</p>
       <p><b>New here?</b> Against the CPU or with 2 players on one phone the extras open one by one: a new one after every round you play (the ??? buttons). Online, and in God mode, everything is open.</p>
       <p><b>Builds</b> (left column) take your whole turn and work once per round (they refill when a new round starts): <b>Floor+</b> / <b>Floor−</b> raise or lower the whole roof you stand on · <b>Shield</b> held in your hand: a banana that would hit you flies back flat toward the thrower (then the shield is gone); otherwise it soaks 30% blast damage (the drill goes through) · <b>Decoy</b> armed before your throw, doesn't take the turn: when your banana lands, a fake gorilla leaps out of you onto a neighbouring roof, like a real jump, while you vanish: they only see the decoy until your next turn (if they pop it, you show up again).</p>
       <p><b>Hidden tricks</b> (purple), your opponent doesn't see them: <b>Umbrella</b> catches the next banana (not the drill) · <b>Wind</b> twists the wind for their next throw, while their arrow still shows the old one · <b>Time</b> they get only 4 seconds next turn · <b>Invisible</b> armed before your throw, doesn't take the turn: when your banana lands you vanish for their next 2 turns (they only see you in their last 2 seconds), and you can hop around unseen.</p>
@@ -208,7 +244,7 @@
     <p id="joinStatus"></p>
     <button class="btn ghost" id="bBack2">BACK</button>
   </div>
-  <p style="font-size:11px;opacity:.45;margin-top:10px">build 33</p>
+  <p style="font-size:11px;opacity:.45;margin-top:10px">build 34</p>
 </div>
 <div id="unlockToast" style="position:fixed;left:50%;top:64px;transform:translateX(-50%);display:none;z-index:8;max-width:80vw;padding:8px 14px;border-radius:10px;background:rgba(10,14,28,.9);border:1px solid rgba(255,209,102,.6);color:#e8eef8;font:600 14px system-ui;text-align:center;pointer-events:none"></div>
 <div id="rpause" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.6);z-index:7;color:#ffd166;font:700 26px system-ui;pointer-events:none;text-shadow:0 2px 8px #000"><span>paused</span></div>
@@ -336,6 +372,10 @@ function handOf(ape,sd){ return {x:ape.x+sd*HAND.dx, y:ape.y+HAND.dy}; }
 const PCOL=['#7dd3fc','#fca5a5'];
 // game mode and player names
 let GM='2p', names=['P1','P2'], paused=false;
+// RETRO mód: szög + erő begépelve, mint az 1991-es eredetiben. Nincs ugrás, kamu gorilla, célzás-előnézet; a szél egy körön belül állandó;
+// csak a saját előző lövés nyoma marad. Idő: egy telefonon nincs korlát, online 60 mp (a számláló csak az utolsó 10 mp-ben látszik).
+let retro=false, retroVals=[{ang:45,pow:50},{ang:45,pow:50}], lastPath=[null,null], curPath=[], pathBy=-1;
+function TT(){ return retro ? (GM==='online'?60:0) : S.turnTime; }   // a kör ideje (0 = nincs korlát)
 function loadName(k,d){ try{ return localStorage.getItem(k)||d; }catch(e){ return d; } }
 function saveName(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 let cpuLevel=parseInt(loadName('amc_cpu_lvl','1'))||1;
@@ -363,7 +403,7 @@ function newTrack(seed){
   theme=THEMES[Math.floor(grng()*THEMES.length)]; bgCache=null;
   drawBuildings(); for(const a of [monkey,target]){ let yy=0; while(yy<WH && !solidAt(a.x,yy+1)) yy++; a.y=yy; }
   blds.forEach((b,i)=>{ b.unstable = i>=2 && i<=blds.length-3 && grng()<0.15; b.cracked=false; });   // rotten roofs stay hidden until someone lands on one
-  initClouds(); bananas=[]; mines=[]; fires=[]; chunks=[]; shotActive=false; turnClock=S.turnTime; gustT=0; parts=[]; trail=[]; debris=[]; dust=[]; corpses=[];
+  initClouds(); bananas=[]; mines=[]; fires=[]; chunks=[]; shotActive=false; turnClock=TT(); lastPath=[null,null]; curPath=[]; pathBy=-1; gustT=0; parts=[]; trail=[]; debris=[]; dust=[]; corpses=[];
   used=[{},{}];   // the extras refill every round (special bananas still last the whole match)
   selType=[0,0]; builtThisTurn=false; scopeOn=false; jumpedThisTurn=0; retreat=null; turnThrew=false; invisArm=[false,false]; decoyArm=[false,false]; invis=[0,0]; decoy=null; turnNo=0; umbrella=[false,false]; walls=[null,null]; shield=[0,0]; scopeNext=[false,false]; timeNext=[0,0]; windTrick=null;
   if(typeof cpu!=='undefined'){ cpu.state='idle'; cpu.plan=null; cpu.shots=0; }
@@ -696,7 +736,7 @@ let trail=[], parts=[], flashT=0, hitText='', hitT=0, wind=0, windNow=0, gustT=0
 const nPh=[Math.random()*6,Math.random()*6,Math.random()*6,Math.random()*6];
 function noise(t,o){ return Math.sin(t*13.1+nPh[o])*.5+Math.sin(t*21.7+nPh[o+1])*.3+Math.sin(t*34.3+nPh[o]*2)*.2; }
 
-function startHold(){ hintT=0;
+function startHold(){ hintT=0; if(retro) return;   // retróban a panel dob
   if(bananas.length||shotActive||roundOver||turnWait>0||!Net.myTurn()||paused||remotePaused||(GM==='cpu'&&turn===1)||monkey.jump||target.jump) return;
   holding=true; holdT0=performance.now();
   if(hasSensor && !mouseMode){ ref={x:g.x,y:g.y,z:g.z}; rot.x=0; rot.y=0; gsm.x=0; gsm.y=0; mv.vx=mv.vy=mv.px=mv.py=0; R0=(hasOri&&ori)?rotMat(ori.a,ori.b,ori.g):null; }
@@ -721,7 +761,7 @@ function applyThrow(m){
   if(ammo[turn][m.type]===0) selType[turn]=0;
   buildAmmoUI();
   shooter().throwT=performance.now();
-  trail=[]; vib(30); SND.throw(m.pt/100);
+  trail=[]; curPath=[]; pathBy=m.by; vib(30); SND.throw(m.pt/100);
   return true;
 }
 function computePull(now){
@@ -801,7 +841,7 @@ function pushLog(s){ log.unshift(s); if(log.length>5) log.pop(); }
 function step(dt){
   // wind gusts: slow drift around the base wind, it can change during a flight
   gustT+=dt;
-  const gA=S.wind?(18+Math.abs(wind)*0.35):0;
+  const gA=(S.wind&&!retro)?(18+Math.abs(wind)*0.35):0;   // retróban nincs széllökés: a szél egy körön belül állandó
   // during a shot the gust is a function of the shot's own clock (same on both phones); otherwise local time (display only)
   const gt=shotActive?(shotT+shotPh):gustT;
   if(shotActive) shotT+=dt;
@@ -875,7 +915,7 @@ function step(dt){
       if(b.x<-300||b.x>WW+300||b.y>WH+100){ b.dead=true; pushLog(`P${b.by+1} T ${b.shot.t}% A ${b.shot.a}° → out`); break; }
     }
   }
-  if(bananas.length){ const lead=bananas.find(b=>!b.dead); if(lead){ trail.push({x:lead.x,y:lead.y}); if(trail.length>56) trail.shift(); } }
+  if(bananas.length){ const lead=bananas.find(b=>!b.dead); if(lead){ trail.push({x:lead.x,y:lead.y}); if(trail.length>56) trail.shift(); if(retro && curPath.length<3000) curPath.push({x:lead.x,y:lead.y}); } }
   bananas=bananas.filter(b=>!b.dead);
   // mines: fall if the floor is gone, arm after a moment, fuse if an ape stands close
   for(const m of mines){ if(m.dead) continue; m.t+=dt;
@@ -893,7 +933,7 @@ function step(dt){
   fires=fires.filter(f=>f.y<WH+40);
   // turn timer: running out while aiming throws the banana as it is; otherwise the turn is lost
   cpuStep(dt);
-  if(S.turnTime>0 && !roundOver && !shotActive && !bananas.length && turnWait<=0 && sensorsReady() && !(GM==='cpu'&&turn===1)){
+  if(TT()>0 && !roundOver && !shotActive && !bananas.length && turnWait<=0 && sensorsReady() && !(GM==='cpu'&&turn===1)){
     turnClock-=dt;
     if(turnClock<=3.0 && turnClock>0) SND.tick(Math.ceil(turnClock));
     if(turnClock<=0){ turnClock=0;
@@ -906,7 +946,7 @@ function step(dt){
   floaters=floaters.filter(f=>f.t<1.4);
   // the shot is over when nothing is flying any more
   if(shotActive && !roundOver && atRest()){
-    if(turnThrew && !retreat){ retreat={t:3,jumped:false,done:false}; startDisguise(); buildAmmoUI(); }
+    if(turnThrew && !retreat){ retreat={t:3,jumped:false,done:false}; startDisguise(); if(retro) retreat.done=true; buildAmmoUI(); }   // retróban nincs visszaugrás
     else if(retreat && !retreat.done && !retreat.jumped){
       if(GM==='cpu' && turn===1) applyRetreatEnd();
       else if(Net.myTurn()){ retreat.t-=dt; if(retreat.t<=0){ Net.send({t:'rend',by:turn,n:actNo}); applyRetreatEnd(); } } }
@@ -922,16 +962,16 @@ function step(dt){
   if(shakeT>0) shakeT-=dt;
   parts=parts.filter(p=>p.l>0);
   if(flashT>0) flashT-=dt; if(hitT>0) hitT-=dt; for(let k=0;k<2;k++){ if(umbShow[k]>0) umbShow[k]-=dt; if(shieldHit[k]>0) shieldHit[k]-=dt; }
-  if(turnWait>0){ turnWait-=dt; if(turnWait<=0){ turnWait=0; if(roundOver){ roundNo++; newTrack(baseSeed+roundNo); turn=nextStarter; nextStarter=1-nextStarter; bannerT=1.2; turnClock=S.turnTime; buildAmmoUI(); sendSync(); unlockNext(); } } }
+  if(turnWait>0){ turnWait-=dt; if(turnWait<=0){ turnWait=0; if(roundOver){ roundNo++; newTrack(baseSeed+roundNo); turn=nextStarter; nextStarter=1-nextStarter; bannerT=1.2; turnClock=TT(); buildAmmoUI(); sendSync(); unlockNext(); } } }
   if(bannerT>0) bannerT-=dt;
   if(hintT>0 && !holding && !shotActive) hintT-=dt*0.35;
 }
 let bannerT=1.2, hintT=6;
 function applyTimeout(){ actNo++; hitText='TIME!'; hitT=1; pushLog(`P${turn+1} time up`); nextTurn(); }
 function sensorsReady(){ return document.getElementById('overlay').style.display==='none' && !paused && !remotePaused; }
-function nextTurn(){ turnNo++; builtThisTurn=false; jumpedThisTurn=0; retreat=null; turnThrew=false; hintT=Math.max(hintT,0); SND.chime(); turn=1-turn;
+function nextTurn(){ if(pathBy===turn && curPath.length>1) lastPath[turn]=curPath; curPath=[]; pathBy=-1; turnNo++; builtThisTurn=false; jumpedThisTurn=0; retreat=null; turnThrew=false; hintT=Math.max(hintT,0); SND.chime(); turn=1-turn;
   invis[turn]=Math.max(0,(invis[turn]|0)-1); if(decoy && decoy.p===turn) decoy=null;   // invisible: 2 of their turns; decoy: until your next turn
-  turnWait=0.7; bannerT=1.4; turnClock=S.turnTime;
+  turnWait=0.7; bannerT=1.4; turnClock=TT();
   spawnUnstable(); turnSetup(); buildAmmoUI(); burnTick(); sendSync(); }
 // what the new player's turn brings: their scope, a time squeeze or a wind trick aimed at them
 function turnSetup(){
@@ -1117,10 +1157,10 @@ function render(now){
   for(const c of corpses){ ctx.save(); ctx.translate(c.x,c.y-APE_CY); ctx.rotate(c.rot); ctx.translate(0,APE_CY);
     drawApe(0,0,{t:T,dir:c.dir,pc:c.pc,pose:'idle',flash:c.t<0.15}); ctx.restore(); }
   // whose turn: small marker over the shooter
-  if(S.turnTime>0 && !roundOver && !bananas.length && !shotActive && sh.alive && turnWait<=0){
+  if(TT()>0 && (!retro || turnClock<=10) && !roundOver && !bananas.length && !shotActive && sh.alive && turnWait<=0){
     const tc=Math.ceil(turnClock); ctx.font='bold 30px system-ui'; ctx.textAlign='center';
     ctx.fillStyle=tc<=3?'#ff5a4e':'#ffffff'; ctx.fillText(tc,sh.x,sh.y-128); }
-  if(!roundOver && !bananas.length && !shotActive && !holding && sh.alive && Net.myTurn() && !(GM==='cpu'&&turn===1) && turnWait<=0 && hintT>0){
+  if(!retro && !roundOver && !bananas.length && !shotActive && !holding && sh.alive && Net.myTurn() && !(GM==='cpu'&&turn===1) && turnWait<=0 && hintT>0){
     ctx.font='bold 26px system-ui'; ctx.textAlign='center'; ctx.globalAlpha=Math.min(1,hintT)*.85; ctx.fillStyle='#fff';
     ctx.fillText(mouseMode?'PRESS AND DRAG TO AIM':S.ctrl==='touch'?'HOLD AND DRAG BACK TO AIM':'HOLD THE SCREEN AND TURN THE PHONE',WW/2,WH-120); ctx.globalAlpha=1; }
   if(!roundOver && !bananas.length && !shotActive && sh.alive){ ctx.fillStyle=PCOL[turn]; ctx.beginPath(); const mx=sh.x, my=sh.y-106+Math.sin(now/200)*3; ctx.moveTo(mx-8,my-10); ctx.lineTo(mx+8,my-10); ctx.lineTo(mx,my); ctx.fill(); }
@@ -1149,6 +1189,10 @@ function render(now){
       ctx.globalAlpha=1;
     }
   }
+  // retró: a saját előző lövésem halvány pontozott nyoma (csak a sajátom, csak amikor én jövök)
+  if(retro && !bananas.length && !shotActive && !roundOver && lastPath[turn] && viewerIs(turn)){
+    const P=lastPath[turn]; ctx.fillStyle='rgba(255,226,120,.38)';
+    let acc=0; for(let i=1;i<P.length;i++){ acc+=Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y); if(acc>=14){ acc=0; ctx.beginPath(); ctx.arc(P[i].x,P[i].y,2.4,0,Math.PI*2); ctx.fill(); } } }
   // trail + banana
   if(trail.length>1){ ctx.lineCap='round';
     for(let i=1;i<trail.length;i++){ const k=i/trail.length; ctx.strokeStyle=`rgba(255,226,120,${k*.55})`; ctx.lineWidth=1+k*5;
@@ -1258,6 +1302,55 @@ function drawHUD(){ return; // left info panels removed (sensor details stay in 
 // ---------- loop ----------
 let last=performance.now();
 const FIX=1/120; let simAcc=0;   // fixed physics step: identical results on every device
+// ---------- RETRO panel ----------
+let styleSel=loadName('amc_style','modern');
+const rPanel=document.getElementById('retroPanel'), rPad=document.getElementById('rPad');
+let padKey=null, padBuf='', rpShown=null, rpSide=null;
+const R_LIM={ang:[0,90],pow:[1,100]};
+function retroCanAct(){ return retro && inGame && !paused && !remotePaused && Net.myTurn() && !(GM==='cpu'&&turn===1) && !shotActive && !bananas.length && !roundOver && turnWait<=0 && shooter().alive && !shooter().jump; }
+function retroShow(){
+  const on=retroCanAct(), sd=turn===0?'l':'r';
+  if(on!==rpShown){ rPanel.classList.toggle('on',on); rpShown=on; if(!on){ rPad.hidden=true; padKey=null; } }
+  if(on && sd!==rpSide){ rPanel.classList.toggle('l',sd==='l'); rPanel.classList.toggle('r',sd==='r'); rpSide=sd; }
+  if(on){ // ha a gorilla alacsonyan áll és a panel eltakarná, a panel felülre ugrik
+    const sh=shooter(), gx=offX+sh.x*scale, gy=offY+(sh.y-130)*scale, ph=rPanel.offsetHeight||110, pw=rPanel.offsetWidth||330;
+    const px0=sd==='l'?66:CW-66-pw, hit=gy>CH-10-ph-6 && gx>px0-20 && gx<px0+pw+20;
+    if(hit!==rPanel.classList.contains('up')) rPanel.classList.toggle('up',hit); }
+  if(on){ const v=retroVals[turn]; const a=v.ang+'°', p=String(v.pow);
+    if(rvAng.textContent!==a) rvAng.textContent=a; if(rvPow.textContent!==p) rvPow.textContent=p; }
+}
+const rvAng=document.getElementById('rvAng'), rvPow=document.getElementById('rvPow');
+function retroStep(k,d){ const v=retroVals[turn], L=R_LIM[k]; v[k]=Math.max(L[0],Math.min(L[1],v[k]+d)); retroShow(); }
+// −/+ : egyet lép, nyomva tartva egyre gyorsabban ismétel
+rPanel.querySelectorAll('.rb').forEach(b=>{
+  let tmr=null, n=0;
+  const stop=()=>{ clearTimeout(tmr); tmr=null; };
+  const rep=()=>{ retroStep(b.dataset.k,+b.dataset.d); n++; tmr=setTimeout(rep, Math.max(35, 140-n*10)); };
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(!retroCanAct()) return; n=0; retroStep(b.dataset.k,+b.dataset.d); vib(8); tmr=setTimeout(rep,380); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+});
+// a számra koppintva saját számbillentyűzet (a telefoné nem ugrik fel)
+rPanel.querySelectorAll('.rv').forEach(b=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(!retroCanAct()) return;
+  padKey=b.dataset.k; padBuf=''; document.getElementById('rPadLab').textContent=padKey==='ang'?'ANGLE (0–90)':'POWER (1–100)';
+  document.getElementById('rPadVal').textContent=''; rPad.hidden=false; }));
+rPad.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation();
+  const n=b.dataset.n, out=document.getElementById('rPadVal');
+  if(n==='del') padBuf=padBuf.slice(0,-1);
+  else if(n==='ok'){ if(padBuf!=='' && padKey){ const L=R_LIM[padKey]; retroVals[turn][padKey]=Math.max(L[0],Math.min(L[1],parseInt(padBuf,10))); } rPad.hidden=true; padKey=null; retroShow(); return; }
+  else if(padBuf.length<3) padBuf=(padBuf+n).replace(/^0+(?=\d)/,'');
+  out.textContent=padBuf; vib(6); }));
+rPanel.addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('rThrow').addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(!retroCanAct()) return;
+  rPad.hidden=true; padKey=null; hintT=0;
+  const v=retroVals[turn], deg=v.ang, a=(side()>0?deg:180-deg)*Math.PI/180, spd=v.pow/100*S.speed;
+  let tp=BTYPES[selType[turn]]; if(ammo[turn][tp.id]===0) tp=BTYPES[0];
+  const msg={t:'throw',by:turn,n:actNo,vx:Math.cos(a)*spd,vy:-Math.sin(a)*spd,type:tp.id,ph:Math.random()*20,pt:v.pow,pa:Math.round(a*180/Math.PI)};
+  if(applyThrow(msg)) Net.send(msg); });
+// főmenü: MODERN / RETRO (a legutóbbi választás marad)
+function showStyle(){ document.querySelectorAll('#styleSel .btn').forEach(b=>b.classList.toggle('on',b.dataset.s===styleSel)); }
+document.querySelectorAll('#styleSel .btn').forEach(b=>b.addEventListener('click',()=>{ styleSel=b.dataset.s; saveName('amc_style',styleSel); showStyle(); }));
+showStyle();
+
 function loop(now){
   const dt=Math.min(0.033,(now-last)/1000); last=now;
   if(now-lastRateT>1000){ sensorRate=sensorEvents; sensorEvents=0; lastRateT=now; updDbg(); }
@@ -1268,7 +1361,7 @@ function loop(now){
   simAcc=Math.min(0.25,simAcc+dt);
   if(paused) simAcc=0;
   while(simAcc>=FIX){ step(FIX); simAcc-=FIX; }
-  SND.frame(dt); render(now);
+  SND.frame(dt); render(now); retroShow();
   requestAnimationFrame(loop);
 }
 function updDbg(){
@@ -1411,7 +1504,7 @@ const Net=(()=>{
       if(m.t==='ping') return;
       if(m.t==='pause'){ if(m.s>lastPauseSeq){ lastPauseSeq=m.s; setRemotePause(!!m.on); } return; }
       if(m.t==='sync'){ if(mode==='guest' && (!pendingSync || m.a>=pendingSync.a)) pendingSync=m; return; }
-      if(m.t==='hello' && mode==='host'){ if(!started){ started=true; const st={t:'start',seed:(Math.random()*1e9)|0,grav:S.grav,wind:S.wind,turnTime:S.turnTime,god:godPick,names:[myName(),(m.name||'Guest').slice(0,10)]}; N.send(st); onStatus('connected'); startOnline(st); } return; }
+      if(m.t==='hello' && mode==='host'){ if(!started){ started=true; const st={t:'start',seed:(Math.random()*1e9)|0,grav:S.grav,wind:S.wind,turnTime:S.turnTime,god:godPick,retro:styleSel==='retro',names:[myName(),(m.name||'Guest').slice(0,10)]}; N.send(st); onStatus('connected'); startOnline(st); } return; }
       if(m.t==='start' && mode==='guest'){ if(!started){ started=true; clearTimeout(joinTimer); onStatus('connected');
           if(m.god){ pendingStart=m; showBox('godAsk'); } else startOnline(m); } return; }
       if(m.t==='bye'){ onStatus('lost'); if(mode==='host'){ openMenu(); setTimeout(()=>alertBox('The other player declined God mode.'),50); } return; }
@@ -1577,7 +1670,8 @@ function startOnline(m){
   S.grav=DEF.grav; S.wind=m.wind; S.turnTime=DEF.turnTime;  // tuning is fixed for everyone; wind on/off comes from the host
   godMode=!!m.god;
   baseSeed=m.seed; roundNo=0; score=[0,0]; turn=0; nextStarter=1; log=[]; actNo=0; pendingSync=null; inGame=true;
-  newTrack(baseSeed); resetAmmo(); bannerT=1.5; turnClock=S.turnTime; buildAmmoUI();
+  retro=!!m.retro;   // a házigazda választ, a vendég is azt kapja
+  newTrack(baseSeed); resetAmmo(); bannerT=1.5; turnClock=TT(); buildAmmoUI();
   document.getElementById('top').style.display='flex';
   hideOverlay();
 }
@@ -1683,8 +1777,10 @@ function doBuild(p,id){
   if(id==='timep'){ timeNext[1-p]=4; if(me) floaters.push({x:ape.x,y:ape.y-95,text:'TIME SQUEEZE SET',t:0,col:'#93c5fd'}); return true; }
   return false;
 }
+const RETRO_OFF=['jumpL','jumpR','decoy'];   // retróban tiltva: ugrás és kamu gorilla
 function applyBuild(m){
   const bd=BUILDS.find(x=>x.id===m.id); if(!bd) return false;
+  if(retro && RETRO_OFF.includes(m.id)) return false;
   if(m.by!==turn || roundOver || bananas.length || !buildAvail(m.by,m.id)) return false;
   if(retreat){ if(!bd.free || retreat.jumped || retreat.done) return false; }      // after the throw: only the retreat jump
   else { if(shotActive) return false;
@@ -1803,7 +1899,7 @@ function buildAmmoUI(){
 const buildsEl=document.getElementById('builds');
 function buildBuildUI(){
   if(!buildsEl) return; buildsEl.innerHTML='';
-  BUILDS.forEach(bd=>{
+  BUILDS.filter(bd=>!(retro && RETRO_OFF.includes(bd.id))).forEach(bd=>{
     const who=GM==='online'?Net.me:(GM==='cpu'?0:turn), bt=document.createElement('button'), av=buildAvail(who,bd.id);
     bt.className=(!av?'used ':'')+((bd.free?(retreat?(retreat.jumped||retreat.done):jumpedThisTurn>=2):builtThisTurn)&&who===turn?'done ':'')+(bd.free?'free ':'')+(bd.hidden?'hid':'');
     const lk=isLocked(bd.id); if(lk) bt.className='used locked';
@@ -1929,7 +2025,8 @@ async function startLocal(mode,n2){
   await startSensors(); Net.leave(); GM=mode; paused=false; godMode=godPick;
   names=[myName(), mode==='cpu'?`CPU ${cpuLevel}`:n2];
   baseSeed=(Math.random()*1e9)|0; roundNo=0; score=[0,0]; turn=0; nextStarter=1; log=[]; actNo=0; inGame=true;
-  newTrack(baseSeed); resetAmmo(); bannerT=1.5; turnClock=S.turnTime; buildAmmoUI();
+  retro=styleSel==='retro';
+  newTrack(baseSeed); resetAmmo(); bannerT=1.5; turnClock=TT(); buildAmmoUI();
   $('top').style.display='flex'; hideOverlay();
 }
 // name prompt: first launch (your name) or second player in 2-player mode
