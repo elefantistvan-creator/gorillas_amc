@@ -178,6 +178,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   const sctx=small.getContext('2d',{willReadFrequently:true});let prevPix=null;
   const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   let faceLm=null,handLm=null,look=null,lastBlinkAt=0,frameN=0;
+  const proc=document.createElement('canvas');proc.width=480;proc.height=270;const pctx=proc.getContext('2d');
+  const track=[null,null];
   async function loadModels(){
     if(modelsReady)return;
     $('status').textContent='Oko szemei töltődnek…';
@@ -202,7 +204,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     requestAnimationFrame(detectLoop);
   }
   function camStop(){
-    camOn=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;look=null;fig.setHands(null,null);
+    camOn=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;look=null;track[0]=track[1]=null;fig.setHands(null,null);
     $('bCam').textContent='Kamera be';$('bCam').classList.remove('on');$('cam').hidden=true;
     fig.setSpeed(170);$('status').textContent='A kamera kikapcsolva.';faceSeen=false;
   }
@@ -212,7 +214,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   $('bPrev').onclick=()=>{previewOn=!previewOn;$('bPrev').textContent='Kép: '+(previewOn?'be':'ki');if(camOn)$('cam').hidden=!previewOn;};
 
   function motion(){
-    sctx.drawImage(vid,0,0,64,48);const d=sctx.getImageData(0,0,64,48).data;
+    sctx.drawImage(proc,0,0,64,48);const d=sctx.getImageData(0,0,64,48).data;
     let sum=0;const g=new Uint8Array(64*48);
     for(let i=0,j=0;i<d.length;i+=4,j++){g[j]=(d[i]+d[i+1]+d[i+2])/3;if(prevPix)sum+=Math.abs(g[j]-prevPix[j]);}
     prevPix=g;return sum/(64*48);
@@ -232,8 +234,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       if(vid.readyState>=2){
         frameN++;
         if(frameN%3===0){const m=motion();motionAvg=motionAvg*0.9+m*0.1;}
-        const vw=vid.videoWidth||640,vh=vid.videoHeight||480;
-        const fr=faceLm.detectForVideo(vid,now);
+        const vw=proc.width,vh=Math.round(proc.width*(vid.videoHeight||270)/(vid.videoWidth||480));
+        if(proc.height!==vh)proc.height=vh;
+        pctx.drawImage(vid,0,0,vw,vh);
+        const fr=faceLm.detectForVideo(proc,now);
         const L=fr.faceLandmarks&&fr.faceLandmarks[0];
         let eyeD=0,Ex=0,Ey=0;
         if(L){
@@ -245,7 +249,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
           const dx=(Ex-vw/2)/eyeD,dy=(Ey-vh*0.42)/eyeD;
           const yaw=(nose.x-Ex)/eyeD,pitch=(nose.y-Ey)/eyeD-0.55;
           const lx=dx/2.6+yaw*1.3,ly=dy/1.8+pitch*1.6;
-          look=look?{x:look.x+(lx-look.x)*0.5,y:look.y+(ly-look.y)*0.5}:{x:lx,y:ly};
+          look=look?{x:look.x+(lx-look.x)*0.55,y:look.y+(ly-look.y)*0.55}:{x:lx,y:ly};
           if(!faceSeen){
             faceSeen=true;transitions.push(now);
             if(awayStart&&now-awayStart>6000&&now-lastWakeAt>20000){lastWakeAt=now;say(pick(BACK));feel('boldog',2500);fig.jump(2);}
@@ -262,24 +266,37 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
           faceSeen=false;awayStart=now;transitions.push(now);feel('kíváncsi');look=null;
         }
         // kezek: a két szemhez mérve, Oko a saját kezével utánoz
-        if(frameN%2===0){
-          const hr=handLm.detectForVideo(vid,now+1);let hs=[null,null];
-          if(faceSeen&&eyeD&&hr.landmarks&&hr.landmarks.length){
-            const pts=hr.landmarks.map(h=>{
+        {
+          const hr=handLm.detectForVideo(proc,now+1);
+          if(faceSeen&&eyeD){
+            const pts=(hr.landmarks||[]).map(h=>{
               const x=(1-(h[0].x+h[9].x)/2)*vw,y=((h[0].y+h[9].y)/2)*vh;
-              return {rx:(x-Ex)/eyeD,ry:(y-Ey)/eyeD};
-            }).sort((a,b)=>a.rx-b.rx);
-            // két kéz: a bal oldali Oko bal keze, a jobb oldali a jobb; egy kéz: amelyik oldalon van
-            if(pts.length>=2){hs[0]={x:pts[0].rx*0.55,y:pts[0].ry*0.5};hs[1]={x:pts[1].rx*0.55,y:pts[1].ry*0.5};}
-            else{const q=pts[0];hs[q.rx<0?0:1]={x:q.rx*0.55,y:q.ry*0.5};}
-            pts.forEach(q=>handXs.push({t:now,x:q.rx}));
-            while(handXs.length&&now-handXs[0].t>1500)handXs.shift();
-            if(handXs.length>8&&now-lastWaveAt>15000){
-              let turns=0;for(let i=2;i<handXs.length;i++){const a=handXs[i-1].x-handXs[i-2].x,b=handXs[i].x-handXs[i-1].x;if(a*b<0&&Math.abs(b)>0.08)turns++;}
-              if(turns>=3&&hs.some(Boolean)&&hs.some(h=>h&&h.y<-0.5)){lastWaveAt=now;say(pick(WAVE),3000);feel('boldog',2000);}
+              return {x:(x-Ex)/eyeD,y:(y-Ey)/eyeD};
+            });
+            const dist=(t,q)=>t?Math.hypot(t.x-q.x,t.y-q.y):(q.x<0?0:1)===track.indexOf(t)?0:99;
+            const put=(i,q)=>{const t=track[i];if(!t){track[i]={x:q.x,y:q.y,seen:now};return;}t.x+=(q.x-t.x)*0.5;t.y+=(q.y-t.y)*0.5;t.seen=now;};
+            if(pts.length>=2){
+              const [p,q]=pts;
+              if(!track[0]&&!track[1]){const o=p.x<=q.x?[p,q]:[q,p];put(0,o[0]);put(1,o[1]);}
+              else{
+                const d=(i,r)=>track[i]?Math.hypot(track[i].x-r.x,track[i].y-r.y):(i===0?(r.x<0?0:9):(r.x>=0?0:9));
+                if(d(0,p)+d(1,q)<=d(0,q)+d(1,p)){put(0,p);put(1,q);}else{put(0,q);put(1,p);}
+              }
+            }else if(pts.length===1){
+              const q=pts[0];
+              const d0=track[0]?Math.hypot(track[0].x-q.x,track[0].y-q.y):(q.x<0?0:9);
+              const d1=track[1]?Math.hypot(track[1].x-q.x,track[1].y-q.y):(q.x>=0?0:9);
+              put(d0<=d1?0:1,q);
             }
-          }
-          fig.setHands(hs[0],hs[1]);
+            for(let i=0;i<2;i++)if(track[i]&&now-track[i].seen>700)track[i]=null;
+            pts.forEach(q=>handXs.push({t:now,x:q.x}));
+            while(handXs.length&&now-handXs[0].t>1500)handXs.shift();
+            if(handXs.length>12&&now-lastWaveAt>15000){
+              let turns=0;for(let i=2;i<handXs.length;i++){const a=handXs[i-1].x-handXs[i-2].x,b=handXs[i].x-handXs[i-1].x;if(a*b<0&&Math.abs(b)>0.08)turns++;}
+              if(turns>=3&&track.some(t=>t&&t.y<-0.5)){lastWaveAt=now;say(pick(WAVE),3000);feel('boldog',2000);}
+            }
+          }else{track[0]=track[1]=null;}
+          fig.setHands(track[0]&&{x:track[0].x*0.55,y:track[0].y*0.5},track[1]&&{x:track[1].x*0.55,y:track[1].y*0.5});
         }
         if(!faceSeen){
           const away=now-awayStart;
