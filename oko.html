@@ -47,7 +47,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <input id="key" type="password" placeholder="sk-ant-..." autocomplete="off">
   <div class="row"><button id="bKey">Mentés</button><button id="bKeyDel">Kulcs törlése</button><span id="calls" style="color:var(--mut);font-size:14px;align-self:center"></span></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
 <script>
 'use strict';
 // ===== Oko figura (az Oko szobából, kiegészítve szemüveggel) =====
@@ -86,7 +85,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     const hands=[-1,1].map(()=>{const g=el('g',{},svg);el('circle',{cx:0,cy:0,r:R*0.2,fill:'url(#oH)'},g);el('circle',{cx:-R*0.06,cy:-R*0.07,r:R*0.06,fill:'#fff',opacity:'.13'},g);return g;});
     const E={...DEF};let T={...DEF};
     let headT=170,tx=0,ty=0,ey=0,last=0,t0=performance.now(),blinkStart=-1,blinkDur=120,nextBlink=0,hopStart=-1,hopN=0,gA=0,gT=0;
-    const hp=[null,null];
+    const hp=[null,null],handT=[null,null];
     function eyePath(i,x,y,lid){
       const w=R*0.145*E.pupil*(1-0.22*Math.abs(tx)),hgt=R*0.185,open=Math.max(0.05,E.open*lid);
       const top=hgt*open,bot=Math.max(-top*0.5,hgt*open*(1-1.5*E.smile));
@@ -101,7 +100,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       gA+=(gT-gA)*(1-Math.exp(-dt/200));glassG.setAttribute('opacity',gA.toFixed(2));
       const hr=host.getBoundingClientRect(),ox=hr.left+cx,oy=hr.top+cy;
       const vx=s.target.x-ox,vy=s.target.y-oy,d=Math.hypot(vx,vy)||1,kk=Math.min(1,d/(R*4));
-      const wantX=clamp(vx/d*kk,-1,1),wantY=clamp(vy/d*kk,-1,1);
+      let wantX=clamp(vx/d*kk,-1,1),wantY=clamp(vy/d*kk,-1,1);if(s.look){wantX=clamp(s.look.x,-1,1);wantY=clamp(s.look.y,-1,1);}
       tx+=(wantX-tx)*(1-Math.exp(-dt/headT));ty+=(wantY-ty)*(1-Math.exp(-dt/headT));ey+=(wantY-ey)*(1-Math.exp(-dt/70));
       const sleepy=clamp(1-E.open,0,1);
       if(!nextBlink)nextBlink=now+1500;
@@ -114,7 +113,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       bodyG.setAttribute('transform',`translate(${cx} ${by0}) rotate(${(tx*5).toFixed(2)}) scale(${(1+sq).toFixed(3)} ${(1-sq).toFixed(3)})`);
       shadow.setAttribute('rx',R*0.78*(1-bob/R*0.6));
       grain.setAttribute('transform',`translate(${(tx*R*0.16).toFixed(2)} ${(ty*R*0.06).toFixed(2)})`);
-      const fx=tx*R*0.34,fy=ty*R*0.17+(ey-ty)*R*0.04+ey*R*0.03,exs=[-R*0.3,R*0.3],eyY=-R*0.04,xs=[];
+      const fx=tx*R*0.34,fy=ty*R*0.28+(ey-ty)*R*0.04+ey*R*0.03,exs=[-R*0.3,R*0.3],eyY=-R*0.04,xs=[];
       for(let i=0;i<2;i++){
         const x=fx+exs[i]*(1-0.18*Math.abs(tx));xs.push(x);
         eyes[i].setAttribute('d',eyePath(i,x,fy+eyY,lid));
@@ -127,12 +126,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       const lw0=R*0.42*(1-0.2*Math.abs(tx));
       bridge.setAttribute('d',`M${xs[0]+lw0/2} ${fy+eyY-R*0.04} Q${(xs[0]+xs[1])/2} ${fy+eyY-R*0.12} ${xs[1]-lw0/2} ${fy+eyY-R*0.04}`);
       hands.forEach((g,i)=>{
-        const side=i===0?-1:1,wx=cx+side*R*(1.45-0.22*E.squeeze)+tx*R*0.18,wy=by0+R*0.35-E.squeeze*R*0.12+Math.sin(t*1.9+i*1.7)*R*0.05;
-        if(!hp[i])hp[i]={x:wx,y:wy};const a2=1-Math.exp(-dt/(i===0?150:190));
+        const side=i===0?-1:1;let wx=cx+side*R*(1.45-0.22*E.squeeze)+tx*R*0.18,wy=by0+R*0.35-E.squeeze*R*0.12+Math.sin(t*1.9+i*1.7)*R*0.05;
+        if(handT[i]){wx=cx+clamp(handT[i].x,-2.8,2.8)*R;wy=by0+clamp(handT[i].y,-2.3,1.3)*R;}
+        if(!hp[i])hp[i]={x:wx,y:wy};const a2=1-Math.exp(-dt/(handT[i]?60:(i===0?150:190)));
         hp[i].x+=(wx-hp[i].x)*a2;hp[i].y+=(wy-hp[i].y)*a2;g.setAttribute('transform',`translate(${hp[i].x.toFixed(2)} ${hp[i].y.toFixed(2)})`);
       });
     }
-    return {update,setExpr(x){T={...DEF,...(x||{})};},setGlasses(on){gT=on?0.95:0;},setSpeed(ms){headT=ms;},jump(n=2){hopStart=performance.now();hopN=n;},R};
+    return {update,setExpr(x){T={...DEF,...(x||{})};},setGlasses(on){gT=on?0.95:0;},setSpeed(ms){headT=ms;},blink(){if(blinkStart<0){blinkStart=performance.now();blinkDur=130;}},setHands(a,b){handT[0]=a;handT[1]=b;},jump(n=2){hopStart=performance.now();hopN=n;},R};
   }
   Oko.DEF=DEF;window.Oko=Oko;
 })();
@@ -170,35 +170,38 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 
   // --- állapot a kameráról ---
   let target={x:innerWidth/2,y:innerHeight*0.35};
-  let camOn=false,stream=null,modelsReady=false,frameN=0,DOPT=null;
+  let camOn=false,stream=null,modelsReady=false;
   let faceSeen=false,lastFaceAt=0,awayStart=0,motionAvg=0;
   const transitions=[];let lastBusyAt=0,lastCloseAt=0,lastSmileAt=0,lastWakeAt=0;
   const vid=$('vid'),small=document.createElement('canvas');small.width=64;small.height=48;
   const sctx=small.getContext('2d',{willReadFrequently:true});let prevPix=null;
-  const MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
-
+  const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  let faceLm=null,handLm=null,look=null,lastBlinkAt=0,frameN=0;
   async function loadModels(){
     if(modelsReady)return;
     $('status').textContent='Oko szemei töltődnek…';
-    await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL);
-    await faceapi.nets.faceExpressionNet.loadFromUri(MODEL);
-    DOPT=new faceapi.TinyFaceDetectorOptions({inputSize:160,scoreThreshold:0.4});modelsReady=true;
+    const V=await import(MP+'/vision_bundle.mjs');
+    const fs=await V.FilesetResolver.forVisionTasks(MP+'/wasm');
+    const mk=async(delegate)=>{
+      faceLm=await V.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+      handLm=await V.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate},runningMode:'VIDEO',numHands:2});
+    };
+    try{await mk('GPU');}catch(e){await mk('CPU');}
+    modelsReady=true;
   }
   async function camStart(){
     try{
       stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
       vid.srcObject=stream;await vid.play();
-      await loadModels();
-      camOn=true;$('bCam').textContent='Kamera ki';$('bCam').classList.add('on');
-      $('cam').hidden=!previewOn;$('status').textContent='Oko figyel.';
-      fig.setSpeed(90);say('Szia! Most már látlak.',3500);fig.jump(2);
-      detectLoop();
-    }catch(e){
-      $('status').textContent=location.protocol==='file:'||location.protocol==='https:'?'Nem kaptam kamerát. Engedélyezd a böngészőben, és próbáld újra.':'A kamerához https vagy helyi fájl kell.';
-    }
+    }catch(e){$('status').textContent='Nem kaptam kamerát. Engedélyezd a böngészőben, és próbáld újra.';return;}
+    try{await loadModels();}catch(e){$('status').textContent='Oko szemei nem töltődtek be. Frissítsd az oldalt.';return;}
+    camOn=true;$('bCam').textContent='Kamera ki';$('bCam').classList.add('on');
+    $('cam').hidden=!previewOn;$('status').textContent='Oko figyel.';
+    fig.setSpeed(90);say('Szia! Most már látlak.',3500);fig.jump(2);
+    requestAnimationFrame(detectLoop);
   }
   function camStop(){
-    camOn=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+    camOn=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;look=null;fig.setHands(null,null);
     $('bCam').textContent='Kamera be';$('bCam').classList.remove('on');$('cam').hidden=true;
     fig.setSpeed(170);$('status').textContent='A kamera kikapcsolva.';faceSeen=false;
   }
@@ -217,30 +220,63 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   const BACK=['Na, megjöttél!','Hiányoztál. Egy kicsit.','Azt hittem, elköltöztél.'];
   const CLOSE=['Ennyire közel? Látom a gondolataidat.','Nem kell ilyen közel jönnöd, jól látok.'];
   const SMILE=['Ennek a mosolynak örülök.','Mi ilyen vicces?'];
+  const WAVE=['Szia neked is!','Integetsz? Én is tudok!'];
+  let lastWaveAt=0,handXs=[];
 
-  async function detectLoop(){
+  function detectLoop(){
     if(!camOn)return;
     const now=performance.now();
     try{
       if(vid.readyState>=2){
-        const m=motion();motionAvg=motionAvg*0.9+m*0.1;
-        frameN++;const q=faceapi.detectSingleFace(vid,DOPT);const r=frameN%4===0?await q.withFaceExpressions():await q;
-        if(r){
-          const b=(r.detection||r).box,vw=vid.videoWidth||640,vh=vid.videoHeight||480;
-          const nx=1-(b.x+b.width/2)/vw,ny=(b.y+b.height*0.4)/vh;
-          target={x:W/2+(nx-0.5)*W*1.8,y:H*0.15+ny*H*0.6};
+        frameN++;
+        if(frameN%3===0){const m=motion();motionAvg=motionAvg*0.9+m*0.1;}
+        const vw=vid.videoWidth||640,vh=vid.videoHeight||480;
+        const fr=faceLm.detectForVideo(vid,now);
+        const L=fr.faceLandmarks&&fr.faceLandmarks[0];
+        let eyeD=0,Ex=0,Ey=0;
+        if(L){
+          // tükrözött pixelkoordináták: a képernyőn a te jobbod jobbra van
+          const P=i=>({x:(1-L[i].x)*vw,y:L[i].y*vh});
+          const eL=P(33),eR=P(263),nose=P(1);
+          Ex=(eL.x+eR.x)/2;Ey=(eL.y+eR.y)/2;eyeD=Math.hypot(eR.x-eL.x,eR.y-eL.y)||1;
+          // elmozdulás a két szem távolságához mérve, plusz a fej elfordulása az orrhoz képest
+          const dx=(Ex-vw/2)/eyeD,dy=(Ey-vh*0.42)/eyeD;
+          const yaw=(nose.x-Ex)/eyeD,pitch=(nose.y-Ey)/eyeD-0.55;
+          const lx=dx/2.6+yaw*1.3,ly=dy/1.8+pitch*1.6;
+          look=look?{x:look.x+(lx-look.x)*0.5,y:look.y+(ly-look.y)*0.5}:{x:lx,y:ly};
           if(!faceSeen){
             faceSeen=true;transitions.push(now);
             if(awayStart&&now-awayStart>6000&&now-lastWakeAt>20000){lastWakeAt=now;say(pick(BACK));feel('boldog',2500);fig.jump(2);}
           }
           lastFaceAt=now;
-          const ex=r.expressions||{},close=b.width/vw;
-          if(close>0.5&&now-lastCloseAt>45000){lastCloseAt=now;feel('meglepett',2200);say(pick(CLOSE));}
-          else if((ex.happy||0)>0.75){if(mood!=='boldog')feel('boldog',1800);if(now-lastSmileAt>60000){lastSmileAt=now;say(pick(SMILE),3500);}}
-          else if((ex.surprised||0)>0.7)feel('meglepett',1500);
-          else if(r.expressions&&!moodUntil&&mood!=='nyugodt'&&mood!=='kíváncsi')feel('nyugodt');
+          const bs={};((fr.faceBlendshapes&&fr.faceBlendshapes[0]&&fr.faceBlendshapes[0].categories)||[]).forEach(c=>bs[c.categoryName]=c.score);
+          const smile=((bs.mouthSmileLeft||0)+(bs.mouthSmileRight||0))/2,blink=Math.min(bs.eyeBlinkLeft||0,bs.eyeBlinkRight||0);
+          if(blink>0.55&&now-lastBlinkAt>350){lastBlinkAt=now;fig.blink();}
+          if(eyeD/vw>0.24&&now-lastCloseAt>45000){lastCloseAt=now;feel('meglepett',2200);say(pick(CLOSE));}
+          else if(smile>0.55){if(mood!=='boldog')feel('boldog',1500);if(now-lastSmileAt>60000){lastSmileAt=now;say(pick(SMILE),3500);}}
+          else if((bs.jawOpen||0)>0.55)feel('meglepett',1200);
+          else if(!moodUntil&&mood!=='nyugodt'&&mood!=='kíváncsi')feel('nyugodt');
         }else if(faceSeen&&now-lastFaceAt>1500){
-          faceSeen=false;awayStart=now;transitions.push(now);feel('kíváncsi');
+          faceSeen=false;awayStart=now;transitions.push(now);feel('kíváncsi');look=null;
+        }
+        // kezek: a két szemhez mérve, Oko a saját kezével utánoz
+        if(frameN%2===0){
+          const hr=handLm.detectForVideo(vid,now+1);let hs=[null,null];
+          if(faceSeen&&eyeD&&hr.landmarks&&hr.landmarks.length){
+            hr.landmarks.forEach(h=>{
+              const x=(1-(h[0].x+h[9].x)/2)*vw,y=((h[0].y+h[9].y)/2)*vh;
+              const rx=(x-Ex)/eyeD,ry=(y-Ey)/eyeD;
+              const slot=rx<0?0:1;
+              hs[slot]={x:rx*0.55,y:ry*0.5};
+              if(slot===1||slot===0){handXs.push({t:now,x:rx});}
+            });
+            while(handXs.length&&now-handXs[0].t>1500)handXs.shift();
+            if(handXs.length>8&&now-lastWaveAt>15000){
+              let turns=0;for(let i=2;i<handXs.length;i++){const a=handXs[i-1].x-handXs[i-2].x,b=handXs[i].x-handXs[i-1].x;if(a*b<0&&Math.abs(b)>0.08)turns++;}
+              if(turns>=3&&hs.some(Boolean)&&hs.some(h=>h&&h.y<-0.5)){lastWaveAt=now;say(pick(WAVE),3000);feel('boldog',2000);}
+            }
+          }
+          fig.setHands(hs[0],hs[1]);
         }
         if(!faceSeen){
           const away=now-awayStart;
@@ -251,7 +287,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
         if((transitions.length>=8||motionAvg>18)&&now-lastBusyAt>120000){lastBusyAt=now;feel('gyanakvó',3000);say(pick(BUSY),6000);}
       }
     }catch(e){}
-    setTimeout(detectLoop,15);
+    requestAnimationFrame(detectLoop);
   }
 
   // --- okos szem: Claude Haiku a saját kulcsoddal ---
@@ -299,7 +335,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   // --- rajz ---
   function loop(){
     if(moodUntil&&performance.now()>moodUntil){moodUntil=0;feel(faceSeen?'nyugodt':'kíváncsi');}
-    fig.update({floor:floorY,cx:figCx,target});placeBubble();
+    fig.update({floor:floorY,cx:figCx,target,look:(camOn&&faceSeen)?look:null});placeBubble();
     requestAnimationFrame(loop);
   }
   addEventListener('resize',build);
