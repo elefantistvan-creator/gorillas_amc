@@ -85,10 +85,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     const brows=[0,1].map(()=>el('path',{fill:'none',stroke:EC,'stroke-width':Math.max(1.4,R*0.045),'stroke-linecap':'round',opacity:'.9',filter:'url(#oG)'},face));
     // száj: alapból nincs; mosolyra finom ív, nevetésre nyitott száj fogakkal, ásításra kerek száj
     const mcp=el('clipPath',{id:'oM'},defs),mClip=el('path',{},mcp);
-    // a testbe vágott száj: sötét belső, világosabb barna ajakszél, fent fogsor, lent nyelv
+    // a testbe vágott száj: sötét belső, világosabb barna ajakszél, felső és alsó fogsor
     const mouthFill=el('path',{fill:'#120b07',opacity:'0'},face);
-    const tongue=el('ellipse',{fill:'#c4676a','clip-path':'url(#oM)',opacity:'0'},face);
     const teeth=el('rect',{fill:'#f2ede4','clip-path':'url(#oM)',opacity:'0'},face);
+    const teethLow=el('rect',{fill:'#e6e0d6','clip-path':'url(#oM)',opacity:'0'},face);
     const mouth=el('path',{fill:'none',stroke:'#7d6652','stroke-width':Math.max(1,R*0.025),'stroke-linecap':'round','stroke-linejoin':'round',opacity:'0'},face);
     const glassG=el('g',{fill:'none',stroke:'#e8eef5','stroke-width':Math.max(1.5,R*0.05),opacity:'0'},face);
     const lens=[el('rect',{rx:R*0.07},glassG),el('rect',{rx:R*0.07},glassG)];
@@ -98,7 +98,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     let headT=170,tx=0,ty=0,ey=0,last=0,t0=performance.now(),blinkStart=-1,blinkDur=120,nextBlink=0,hopStart=-1,hopN=0,gA=0,gT=0;
     const hp=[null,null],handT=[null,null],handBorn=[0,0];
     // tükör: a kamera arcáról jövő mimika (szemhéj szemenként, szemöldök szemenként, száj)
-    let mirror=false;const mLid=[1,1],mBrow=[0,0],mBrowT=[0,0],MT={lid:[1,1],brow:[0,0],browT:[0,0],s:0,j:0},MC={s:0,j:0};
+    let mirror=false;const mLid=[1,1],mBrow=[0,0],mBrowT=[0,0],MT={lid:[1,1],brow:[0,0],browT:[0,0],m:{s0:0,s1:0,f0:0,f1:0,j:0,pk:0,pr:0,sh:0}},MC={s0:0,s1:0,f0:0,f1:0,j:0,pk:0,pr:0,sh:0};
     function eyePath(i,x,y,lid){
       const w=R*0.145*E.pupil*(1-0.22*Math.abs(tx)),hgt=R*0.185,open=Math.max(0.05,E.open*lid);
       const top=hgt*open,bot=Math.max(-top*0.5,hgt*open*(1-1.5*E.smile));
@@ -117,7 +117,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       tx+=(wantX-tx)*(1-Math.exp(-dt/headT));ty+=(wantY-ty)*(1-Math.exp(-dt/headT));ey+=(wantY-ey)*(1-Math.exp(-dt/70));
       {const aL=1-Math.exp(-dt/25),aB=1-Math.exp(-dt/60),aM=1-Math.exp(-dt/60);
        for(let i=0;i<2;i++){mLid[i]+=(MT.lid[i]-mLid[i])*aL;mBrow[i]+=(MT.brow[i]-mBrow[i])*aB;mBrowT[i]+=(MT.browT[i]-mBrowT[i])*aB;}
-       MC.s+=(MT.s-MC.s)*aM;MC.j+=(MT.j-MC.j)*aM;}
+       for(const k in MC)MC[k]+=(MT.m[k]-MC[k])*aM;}
       const sleepy=clamp(1-E.open,0,1);
       if(!nextBlink)nextBlink=now+1500;
       if(mirror)nextBlink=now+1500; // ha a kamera lát, Oko a te pislogásodat utánozza, nem pislog magától
@@ -141,23 +141,31 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
         lens[i].setAttribute('x',x-lw/2);lens[i].setAttribute('y',fy+eyY-lh/2);lens[i].setAttribute('width',lw);lens[i].setAttribute('height',lh);
       }
       {
-        // száj: s = mosoly, j = nyitottság; egyetlen alak: két sarok, felső és alsó ív
-        const sm=MC.s,jo=MC.j,vis=clamp(Math.max((sm-0.12)/0.18,(jo-0.12)/0.18),0,1);
-        const mx=fx,my=fy+R*0.42-R*0.04*sm,sc=1-0.18*Math.abs(tx);
-        const w=R*Math.max(0.12,0.3+0.14*sm-0.18*jo*(1-sm))*sc;
-        const topK=R*(0.05*sm-0.2*jo*(1-sm)),botK=R*(0.17*sm+0.36*jo)+R*0.02*vis;
-        const d=`M${mx-w} ${my} C${mx-w*0.5} ${my+topK} ${mx+w*0.5} ${my+topK} ${mx+w} ${my} C${mx+w*0.6} ${my+botK} ${mx-w*0.6} ${my+botK} ${mx-w} ${my} Z`;
+        // száj: két sarok külön (mosoly fel, mérges le), felső és alsó ív; csücsörítés, összeszorítás, oldalra húzás
+        const s0=MC.s0,s1=MC.s1,sm=(s0+s1)/2,f0=MC.f0,f1=MC.f1,fr=(f0+f1)/2,pk=MC.pk,pr=MC.pr;
+        const jo=MC.j*(1-0.85*pr);
+        const vis=clamp(Math.max((sm-0.12)/0.18,(MC.j-0.12)/0.18,(fr-0.15)/0.2,(pk-0.1)/0.25,(pr-0.1)/0.25,(Math.abs(MC.sh)-0.2)/0.3),0,1);
+        const sc=1-0.18*Math.abs(tx),shx=MC.sh*R*0.12*sc;
+        const mx=fx+shx,my=fy+R*0.42-R*0.04*sm+R*0.02*fr;
+        const w=R*Math.max(0.09,(0.3+0.14*sm-0.18*jo*(1-sm))*(1-0.6*pk)*(1+0.12*pr))*sc;
+        // sarkak: mosolyra fel, mérgesre le, szájsarkanként; oldalra húzásnál a húzott oldal kicsit feljebb
+        const cU=i=>R*(0.06*(i?s1:s0)-0.14*(i?f1:f0)+0.03*(i?Math.max(0,MC.sh):Math.max(0,-MC.sh)));
+        const xl=mx-w,yl=my-cU(0),xr=mx+w,yr=my-cU(1);
+        const open=(1-pr*0.9);
+        const topK=R*(0.05*sm*(1-fr)-0.2*jo*(1-sm)-0.08*fr-0.07*pk)*open;
+        const botK=(R*(0.17*sm*(1-fr)+0.36*jo-0.04*fr+0.07*pk+0.035*fr)+R*0.02*vis)*open+R*0.012*vis;
+        const d=`M${xl} ${yl} C${mx-w*0.5} ${my+topK} ${mx+w*0.5} ${my+topK} ${xr} ${yr} C${mx+w*0.6} ${my+botK} ${mx-w*0.6} ${my+botK} ${xl} ${yl} Z`;
         mouth.setAttribute('d',d);mClip.setAttribute('d',d);mouthFill.setAttribute('d',d);
         mouth.setAttribute('opacity',(0.9*vis).toFixed(2));mouthFill.setAttribute('opacity',vis.toFixed(2));
-        // fogsor: mosolynál, ha a száj kicsit is nyitva van; a felső ív alatt egy sáv
+        // felső fogsor: mosolynál, ha a száj kicsit is nyitva van
         const th=clamp((sm-0.25)/0.3,0,1)*clamp((jo-0.04)/0.15,0,1)*vis;
-        const ty0=my+Math.min(0,topK)*0.75-R*0.05,ty1=my+topK*0.75+R*0.055;
-        teeth.setAttribute('x',mx-w);teeth.setAttribute('y',ty0);teeth.setAttribute('width',w*2);teeth.setAttribute('height',Math.max(0,ty1-ty0));
+        const ty0=my+Math.min(0,topK)*0.75-R*0.08,ty1=my+topK*0.75+R*0.055;
+        teeth.setAttribute('x',mx-w*1.1);teeth.setAttribute('y',ty0);teeth.setAttribute('width',w*2.2);teeth.setAttribute('height',Math.max(0,ty1-ty0));
         teeth.setAttribute('opacity',th.toFixed(2));
-        // nyelv: nyitott szájnál, az alján
-        const tg=clamp((jo-0.08)/0.2,0,1)*vis,bot=my+botK*0.75;
-        tongue.setAttribute('cx',mx);tongue.setAttribute('cy',bot);tongue.setAttribute('rx',w*0.5);tongue.setAttribute('ry',R*(0.05+0.07*jo));
-        tongue.setAttribute('opacity',tg.toFixed(2));
+        // alsó fogsor: nyitott szájnál, az alsó ív fölött
+        const lt=clamp((jo-0.1)/0.2,0,1)*vis,lb=my+botK*0.75;
+        teethLow.setAttribute('x',mx-w*1.1);teethLow.setAttribute('y',lb-R*0.05);teethLow.setAttribute('width',w*2.2);teethLow.setAttribute('height',R*0.15);
+        teethLow.setAttribute('opacity',lt.toFixed(2));
       }
       const lw0=R*0.42*(1-0.2*Math.abs(tx));
       bridge.setAttribute('d',`M${xs[0]+lw0/2} ${fy+eyY-R*0.04} Q${(xs[0]+xs[1])/2} ${fy+eyY-R*0.12} ${xs[1]-lw0/2} ${fy+eyY-R*0.04}`);
@@ -172,7 +180,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     }
     return {update,setExpr(x){T={...DEF,...(x||{})};},setGlasses(on){gT=on?0.95:0;},
       // mimika a kamerából; null → vissza a saját életéhez
-      setFace(f){if(!f){mirror=false;MT.lid=[1,1];MT.brow=[0,0];MT.browT=[0,0];MT.s=0;MT.j=0;return;}mirror=true;MT.lid=f.lid;MT.brow=f.brow;MT.browT=f.browT;MT.s=f.smile;MT.j=f.open;},setSpeed(ms){headT=ms;},blink(){if(blinkStart<0){blinkStart=performance.now();blinkDur=130;}},setHands(a,b){const n=performance.now();[a,b].forEach((v,i)=>{if(v&&!handT[i])handBorn[i]=n;handT[i]=v;});},jump(n=2){hopStart=performance.now();hopN=n;},R};
+      setFace(f){if(!f){mirror=false;MT.lid=[1,1];MT.brow=[0,0];MT.browT=[0,0];MT.m={s0:0,s1:0,f0:0,f1:0,j:0,pk:0,pr:0,sh:0};return;}mirror=true;MT.lid=f.lid;MT.brow=f.brow;MT.browT=f.browT;MT.m=f.m;},setSpeed(ms){headT=ms;},blink(){if(blinkStart<0){blinkStart=performance.now();blinkDur=130;}},setHands(a,b){const n=performance.now();[a,b].forEach((v,i)=>{if(v&&!handT[i])handBorn[i]=n;handT[i]=v;});},jump(n=2){hopStart=performance.now();hopN=n;},R};
   }
   Oko.DEF=DEF;window.Oko=Oko;
 })();
@@ -345,7 +353,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
             const inner=bs.browInnerUp||0;
             const brow=[0,1].map(i=>clampN(((inner*0.6+(bs['browOuterUp'+side(i)]||0)*0.8)-(bs['browDown'+side(i)]||0)*0.9)*2.4,-1.2,1.6));
             const browT=[0,1].map(i=>clampN((bs['browDown'+side(i)]||0)*1.2-inner*0.6,-0.6,0.9));
-            fig.setFace({lid,brow,browT,smile:clampN(smile,0,1),open:clampN(((bs.jawOpen||0)-0.05)/0.6,0,1)});
+            // száj: mosoly és lefelé görbülés szájsarkanként, nyitottság, csücsörítés, összeszorítás, oldalra húzás
+            const B=n=>bs[n]||0;
+            const m={
+              s0:clampN(B('mouthSmile'+side(0)),0,1),s1:clampN(B('mouthSmile'+side(1)),0,1),
+              f0:clampN(B('mouthFrown'+side(0))*2.2,0,1),f1:clampN(B('mouthFrown'+side(1))*2.2,0,1),
+              j:clampN((B('jawOpen')-0.05)/0.6,0,1),
+              pk:clampN((Math.max(B('mouthPucker'),B('mouthFunnel')*0.9)-0.3)/0.4,0,1),
+              pr:clampN(((B('mouthPressLeft')+B('mouthPressRight'))/2-0.25)/0.35,0,1),
+              sh:clampN((B('mouth'+side(1))-B('mouth'+side(0)))*2.5,-1,1)
+            };
+            fig.setFace({lid,brow,browT,m});
           }
           if(eyeD/vw>0.24&&now-lastCloseAt>45000){lastCloseAt=now;feel('meglepett',2200);say(pick(CLOSE));}
           else if(smile>0.55){if(mood!=='boldog')feel('boldog',1500);if(now-lastSmileAt>60000){lastSmileAt=now;say(pick(SMILE),3500);}}
