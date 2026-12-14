@@ -241,6 +241,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   // alapállás: mérés hossza, és milyen gyorsan igazodik utána (képkockánként)
   const CALIB_MS=3000,BASE_ADAPT=0.0007;
   let base=null,calib=null;
+  // szemek kapcsolója: csúcs (a legerősebb csukásod), állapot, mikor csukódott
+  const EYE_HOLD=130;const eyeSt=[{peak:0.5,closed:false,at:0},{peak:0.5,closed:false,at:0}];
   // ha a kacsintás fordítva jön ki (te a jobbat csukod, Oko is a jobbat a képernyőn), ezt kell átírni true-ra
   const SWAP_SIDES=true;
   let loopGen=0,lastVT=-1,detN=0;
@@ -367,11 +369,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
             // mimika: Oko tükörkép, a képernyő bal oldali szeme a te jobb szemed
             const side=i=>((i===0)!==SWAP_SIDES)?'Right':'Left';
             const B=n=>bs[n]||0;
-            // szem: a két szem együtt mozog, amíg a különbség kicsi; határozott eltérésnél (kacsintás) szétválnak
-            const lidOf=b=>1-clampN((b-0.2)/0.4,0,0.95);
-            let b0=B('eyeBlink'+side(0)),b1=B('eyeBlink'+side(1));
-            {const avg=(b0+b1)/2,k=clampN((Math.abs(b0-b1)-0.15)/0.15,0,1);b0=avg+(b0-avg)*k;b1=avg+(b1-avg)*k;}
-            const lid=[lidOf(b0),lidOf(b1)];
+            // szem: kapcsoló, nem fokozat. Erős csukás → Oko szeme teljesen csukódik (legalább EYE_HOLD ms-ig, hogy látszódjon),
+            // apró mozgás → semmi. A küszöb a saját csúcsodhoz igazodik (a legerősebb pislogásod felénél van).
+            const bb=[B('eyeBlink'+side(0)),B('eyeBlink'+side(1))];
+            const lid=[0,1].map(i=>{
+              const e=eyeSt[i];e.peak=Math.max(e.peak*0.9995,bb[i]);
+              const on=Math.max(0.18,e.peak*0.5),off=on*0.6;
+              if(!e.closed&&bb[i]>on){e.closed=true;e.at=now;}
+              else if(e.closed&&bb[i]<off&&now-e.at>EYE_HOLD)e.closed=false;
+              return e.closed?0.05:1;
+            });
             const inner=B('browInnerUp');
             const brow=[0,1].map(i=>clampN(((inner*0.6+B('browOuterUp'+side(i))*0.8)-B('browDown'+side(i))*0.9)*2.4,-1.2,1.6));
             const browT=[0,1].map(i=>clampN(B('browDown'+side(i))*1.2-inner*0.6,-0.6,0.9));
