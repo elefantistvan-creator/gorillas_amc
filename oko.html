@@ -266,6 +266,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   // alapállás: mérés hossza, és milyen gyorsan igazodik utána (képkockánként)
   const CALIB_MS=3000,BASE_ADAPT=0.0007;
   let base=null,calib=null;
+  // EAR pontjai: [sarok, felső1, felső2, sarok, alsó2, alsó1] mindkét szemre (MediaPipe archáló sorszámai)
+  const EYE_A=[33,160,158,133,153,144],EYE_B=[362,385,387,263,373,380];
+  let earNow=[0.3,0.3],earSm=[0.3,0.3],baseEar=[0.3,0.3];
   // személyes kalibrálás: minden mozdulat saját tartománya (alap → a te legerősebbed); a böngészőben megmarad
   let cal={range:{}};try{const c=JSON.parse(localStorage.getItem('oko.cal')||'null');if(c&&c.range)cal=c;}catch(e){}
   const CAL_STEPS=[
@@ -337,7 +340,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   function drawMeas(now){
     const cw=ovc.clientWidth,ch=ovc.clientHeight;if(ovc.width!==cw||ovc.height!==ch){ovc.width=cw;ovc.height=ch;}
     ovx.clearRect(0,0,cw,ch);
-    if(lastPts){ovx.fillStyle='#8ff2da';for(const p of lastPts){ovx.fillRect(p.x/FW*cw-1,p.y/FH*ch-1,2,2);}}
+    if(lastPts){ovx.fillStyle='#8ff2da';for(const p of lastPts){ovx.fillRect(p.x/FW*cw-1,p.y/FH*ch-1,2,2);}
+      ovx.fillStyle='#ffb38a';for(const i of EYE_A.concat(EYE_B)){const p=lastPts[i];if(p)ovx.fillRect(p.x/FW*cw-2,p.y/FH*ch-2,4,4);}}
     if(roi){ovx.strokeStyle='rgba(255,179,138,.7)';ovx.lineWidth=1.5;ovx.strokeRect((FW-roi.x-roi.w)/FW*cw,roi.y/FH*ch,roi.w/FW*cw,roi.h/FH*ch);}
     if(now-lastMeasAt<100)return;lastMeasAt=now;
     const box=$('mbars');
@@ -394,6 +398,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
           if(measOn)lastPts=L.map(q=>toFull(q.x,q.y));
           const P=i=>toFull(L[i].x,L[i].y);
           const eL=P(33),eR=P(263),nose=P(1);
+          // szem nyitottsága közvetlenül a pontokból (EAR, Soukupová–Čech 2016): (két függőleges távolság)/(2 × szemszélesség)
+          // a két szemet a képernyőn látott helyük szerint rendezzük: [bal, jobb]
+          {
+            const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+            const ear=ix=>{const q=ix.map(P);return {v:(d(q[1],q[5])+d(q[2],q[4]))/(2*(d(q[0],q[3])||1)),x:(q[0].x+q[3].x)/2};};
+            const a=ear(EYE_A),b=ear(EYE_B);earNow=a.x<b.x?[a.v,b.v]:[b.v,a.v];for(let i=0;i<2;i++)earSm[i]=earSm[i]*0.5+earNow[i]*0.5;
+          }
           Ex=(eL.x+eR.x)/2;Ey=(eL.y+eR.y)/2;eyeD=Math.hypot(eR.x-eL.x,eR.y-eL.y)||1;
           {
             // csak az arc: négyzet a homlokodtól az álladig (~4,2 szemtávolság), a szemek kicsit a közepe fölött
@@ -417,8 +428,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
           if(!base){
             if(!calib){calib={t:now,n:0,sum:{}};say('Nézz rám nyugodtan egy pillanatra, megjegyzem az arcod.',3200);$('status').textContent='Alapállás mérése…';}
             calib.n++;for(const k in raw)calib.sum[k]=(calib.sum[k]||0)+raw[k];
+            calib.ear=calib.ear||[0,0];calib.ear[0]+=earNow[0];calib.ear[1]+=earNow[1];
             if(now-calib.t>CALIB_MS&&calib.n>=20){
-              base={};for(const k in calib.sum)base[k]=calib.sum[k]/calib.n;calib=null;
+              base={};for(const k in calib.sum)base[k]=calib.sum[k]/calib.n;baseEar=[calib.ear[0]/calib.n,calib.ear[1]/calib.n];calib=null;
               $('status').textContent='Oko figyel.';say('Megvagy. Most már ismerlek.',2500);fig.jump(1);
             }
           }
@@ -431,10 +443,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
             // kalibrálás menete: lépésenként a felkért mozdulat legerősebb értékét jegyzi meg
             if(calRun){
               const st=CAL_STEPS[calRun.step],dt=now-calRun.t;
+              if(dt>CAL_SKIP_MS&&st.keys[0]==='eyeBlinkLeft'){calRun.earMin=calRun.earMin||[9,9];for(let i=0;i<2;i++)calRun.earMin[i]=Math.min(calRun.earMin[i],earSm[i]);}
               if(dt>CAL_SKIP_MS)for(const k of st.keys){const v=(raw[k]||0)-(base[k]||0);calRun.ema[k]=calRun.ema[k]===undefined?v:calRun.ema[k]*0.5+v*0.5;calRun.peak[k]=Math.max(calRun.peak[k]||0,calRun.ema[k]);}
               if(dt>CAL_STEP_MS){
                 calRun.step++;calRun.t=now;
                 if(calRun.step>=CAL_STEPS.length){
+                  // csukott szem EAR-ja szemenként, ha a kacsintásnál tényleg csukódott (legalább 25%-kal az alap alá ment)
+                  if(calRun.earMin){cal.earClosed=cal.earClosed||[0,0];for(let i=0;i<2;i++)if(calRun.earMin[i]<baseEar[i]*0.75)cal.earClosed[i]=calRun.earMin[i];}
                   for(const k in calRun.peak)if(calRun.peak[k]>0.05)cal.range[k]=Math.max(0.1,calRun.peak[k]);
                   try{localStorage.setItem('oko.cal',JSON.stringify(cal));}catch(e){}
                   calRun=null;say('Kész! Most már a te arcodhoz igazodom.',3000);fig.jump(2);$('status').textContent='Oko figyel (kalibrálva).';
@@ -452,7 +467,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
             // szem: esemény, nem másolás. Pislogás = mindkét szem erősen csukódik (egymáshoz közel);
             // kacsintás = az egyik erősen csukva, a másik közben nyitva. Minden más: semmi.
             {
-              const bb=[B('eyeBlink'+side(0)),B('eyeBlink'+side(1))];
+              // csukás 0 (alapállás) … 1 (a kalibrált csukott szem, vagy ha nincs, az alap 45%-a)
+              const bb=[0,1].map(i=>{const op=baseEar[i],cl=(cal.earClosed&&cal.earClosed[i])||op*0.45;return clampN((op-earNow[i])/Math.max(0.01,op-cl),0,1);});
+              // az alap lassan igazodik, de csak nyitott szemnél (a pislogások ne húzzák le)
+              if(!calRun)for(let i=0;i<2;i++)if(bb[i]<0.3)baseEar[i]+=(earNow[i]-baseEar[i])*BASE_ADAPT*3;
               eyeNow=bb;
               for(let i=0;i<2;i++){const e=eyeEv[i];
                 if(!e.closed&&bb[i]>EYE_ON){e.closed=true;e.at=now;}
@@ -485,7 +503,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
             if(measOn){
               const rw=n=>clampN((raw[n]||0)-(base[n]||0),0,1); // nyers: csak az alap levonva
               measVals=[
-                ['Szem B',bb0(0),rw('eyeBlink'+side(0))],['Szem J',bb0(1),rw('eyeBlink'+side(1))],
+                ['Szem B pont',bb0(0),clampN(1-earNow[0]/baseEar[0],0,1)],['Szem J pont',bb0(1),clampN(1-earNow[1]/baseEar[1],0,1)],
+                ['Szem B (MP)',B('eyeBlink'+side(0)),rw('eyeBlink'+side(0))],['Szem J (MP)',B('eyeBlink'+side(1)),rw('eyeBlink'+side(1))],
                 ['Szemöldök B',(brow[0]+1.2)/2.8,rw('browOuterUp'+side(0))],['Szemöldök J',(brow[1]+1.2)/2.8,rw('browOuterUp'+side(1))],
                 ['Mosoly B',m.s0,rw('mouthSmile'+side(0))],['Mosoly J',m.s1,rw('mouthSmile'+side(1))],
                 ['Mérges B',m.f0,rw('mouthFrown'+side(0))],['Mérges J',m.f1,rw('mouthFrown'+side(1))],
