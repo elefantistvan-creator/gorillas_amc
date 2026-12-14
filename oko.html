@@ -38,6 +38,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <button id="bCam">Kamera be</button>
   <button id="bSmart">Okos szem: ki</button>
   <button id="bPrev">Kép: be</button>
+  <button id="bBase">Alapállás</button>
   <button id="bSet">Beállítás</button>
   <span id="perf" style="color:var(--acc);font-size:13px;font-variant-numeric:tabular-nums"></span>
   <span id="status">Kapcsold be a kamerát, és Oko rád néz.</span>
@@ -147,7 +148,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
         const vis=clamp(Math.max((sm-0.12)/0.18,(MC.j-0.12)/0.18,(fr-0.15)/0.2,(pk-0.1)/0.25,(pr-0.1)/0.25,(Math.abs(MC.sh)-0.2)/0.3),0,1);
         const sc=1-0.18*Math.abs(tx),shx=MC.sh*R*0.12*sc;
         const mx=fx+shx,my=fy+R*0.42-R*0.04*sm+R*0.02*fr;
-        const w=R*Math.max(0.09,(0.3+0.14*sm-0.18*jo*(1-sm))*(1-0.6*pk)*(1+0.12*pr))*sc;
+        const w=R*Math.max(0.09,(0.45+0.21*sm-0.27*jo*(1-sm))*(1-0.6*pk)*(1+0.12*pr))*sc;
         // sarkak: mosolyra fel, mérgesre le, szájsarkanként; oldalra húzásnál a húzott oldal kicsit feljebb
         const cU=i=>R*(0.06*(i?s1:s0)-0.14*(i?f1:f0)+0.03*(i?Math.max(0,MC.sh):Math.max(0,-MC.sh)));
         const xl=mx-w,yl=my-cU(0),xr=mx+w,yr=my-cU(1);
@@ -237,6 +238,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   const HAND_EVERY=1,HEAD_MS=55;
   // a kezek most csak kísérők (nem követik a kamerát); true → újra követik
   const HANDS_ON=false;
+  // alapállás: mérés hossza, és milyen gyorsan igazodik utána (képkockánként)
+  const CALIB_MS=3000,BASE_ADAPT=0.0007;
+  let base=null,calib=null;
   // ha a kacsintás fordítva jön ki (te a jobbat csukod, Oko is a jobbat a képernyőn), ezt kell átírni true-ra
   const SWAP_SIDES=true;
   let loopGen=0,lastVT=-1,detN=0;
@@ -266,7 +270,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     camOn=true;$('bCam').textContent='Kamera ki';$('bCam').classList.add('on');
     $('cam').hidden=!previewOn;$('status').textContent='Oko figyel.';
     fig.setSpeed(HEAD_MS);say('Szia! Most már látlak.',3500);fig.jump(2);
-    lastVT=-1;roi=null;roiMiss=0;schedule(++loopGen);
+    lastVT=-1;roi=null;roiMiss=0;base=null;calib=null;schedule(++loopGen);
   }
   function camStop(){
     camOn=false;loopGen++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;look=null;track[0]=track[1]=null;fig.setHands(null,null);fig.setFace(null);
@@ -274,6 +278,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     fig.setSpeed(170);$('perf').textContent='';$('status').textContent='A kamera kikapcsolva.';faceSeen=false;
   }
   $('bCam').onclick=()=>camOn?camStop():camStart();
+  // új alapállás mérése (pl. ha más ül a gép elé, vagy máshogy ülsz)
+  $('bBase').onclick=()=>{base=null;calib=null;if(camOn)fig.setFace(null);};
   $('cam').onclick=()=>$('cam').classList.toggle('big');
   let previewOn=true;
   $('bPrev').onclick=()=>{previewOn=!previewOn;$('bPrev').textContent='Kép: '+(previewOn?'be':'ki');if(camOn)$('cam').hidden=!previewOn;};
@@ -339,29 +345,44 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
             if(awayStart&&now-awayStart>6000&&now-lastWakeAt>20000){lastWakeAt=now;say(pick(BACK));feel('boldog',2500);fig.jump(2);}
           }
           lastFaceAt=now;
-          const bs={};((fr.faceBlendshapes&&fr.faceBlendshapes[0]&&fr.faceBlendshapes[0].categories)||[]).forEach(c=>bs[c.categoryName]=c.score);
-          const smile=((bs.mouthSmileLeft||0)+(bs.mouthSmileRight||0))/2;
-          {
+          const raw={};((fr.faceBlendshapes&&fr.faceBlendshapes[0]&&fr.faceBlendshapes[0].categories)||[]).forEach(c=>raw[c.categoryName]=c.score);
+          // --- saját alapállás: az első ~3 mp nyugodt arcból megjegyzi az értékeidet, utána az eltérést figyeli ---
+          if(!base){
+            if(!calib){calib={t:now,n:0,sum:{}};say('Nézz rám nyugodtan egy pillanatra, megjegyzem az arcod.',3200);$('status').textContent='Alapállás mérése…';}
+            calib.n++;for(const k in raw)calib.sum[k]=(calib.sum[k]||0)+raw[k];
+            if(now-calib.t>CALIB_MS&&calib.n>=20){
+              base={};for(const k in calib.sum)base[k]=calib.sum[k]/calib.n;calib=null;
+              $('status').textContent='Oko figyel.';say('Megvagy. Most már ismerlek.',2500);fig.jump(1);
+            }
+          }
+          let bs=null;
+          if(base){
+            // lassú utánállás (~50 mp), ha tartósan máshogy ülsz
+            for(const k in raw){if(base[k]===undefined)base[k]=raw[k];base[k]+=(raw[k]-base[k])*BASE_ADAPT;}
+            // eltérés az alapodtól, 0..1-re nyújtva
+            bs={};for(const k in raw){const b0=base[k];bs[k]=clampN((raw[k]-b0)/Math.max(0.15,1-b0),0,1);}
+          }
+          const smile=bs?((bs.mouthSmileLeft||0)+(bs.mouthSmileRight||0))/2:0;
+          if(bs){
             // mimika: Oko tükörkép, a képernyő bal oldali szeme a te jobb szemed
             const side=i=>((i===0)!==SWAP_SIDES)?'Right':'Left';
-            // kevésbé érzékeny: nagyobb holtsáv, és a két szem együtt mozog, amíg a különbség kicsi
-            // (a természetes kis eltérést nem másolja); csak határozott kacsintásnál válnak szét
-            const lidOf=b=>1-clampN((b-0.4)/0.35,0,0.95);
-            let b0=bs['eyeBlink'+side(0)]||0,b1=bs['eyeBlink'+side(1)]||0;
-            {const avg=(b0+b1)/2,k=clampN((Math.abs(b0-b1)-0.25)/0.2,0,1);b0=avg+(b0-avg)*k;b1=avg+(b1-avg)*k;}
-            const lid=[lidOf(b0),lidOf(b1)];
-            const inner=bs.browInnerUp||0;
-            const brow=[0,1].map(i=>clampN(((inner*0.6+(bs['browOuterUp'+side(i)]||0)*0.8)-(bs['browDown'+side(i)]||0)*0.9)*2.4,-1.2,1.6));
-            const browT=[0,1].map(i=>clampN((bs['browDown'+side(i)]||0)*1.2-inner*0.6,-0.6,0.9));
-            // száj: mosoly és lefelé görbülés szájsarkanként, nyitottság, csücsörítés, összeszorítás, oldalra húzás
             const B=n=>bs[n]||0;
+            // szem: a két szem együtt mozog, amíg a különbség kicsi; határozott eltérésnél (kacsintás) szétválnak
+            const lidOf=b=>1-clampN((b-0.2)/0.4,0,0.95);
+            let b0=B('eyeBlink'+side(0)),b1=B('eyeBlink'+side(1));
+            {const avg=(b0+b1)/2,k=clampN((Math.abs(b0-b1)-0.15)/0.15,0,1);b0=avg+(b0-avg)*k;b1=avg+(b1-avg)*k;}
+            const lid=[lidOf(b0),lidOf(b1)];
+            const inner=B('browInnerUp');
+            const brow=[0,1].map(i=>clampN(((inner*0.6+B('browOuterUp'+side(i))*0.8)-B('browDown'+side(i))*0.9)*2.4,-1.2,1.6));
+            const browT=[0,1].map(i=>clampN(B('browDown'+side(i))*1.2-inner*0.6,-0.6,0.9));
+            // száj: az alaphoz mért eltérés felerősítve (a szakáll és az egyéni arc miatt)
             const m={
-              s0:clampN(B('mouthSmile'+side(0)),0,1),s1:clampN(B('mouthSmile'+side(1)),0,1),
-              f0:clampN(B('mouthFrown'+side(0))*2.2,0,1),f1:clampN(B('mouthFrown'+side(1))*2.2,0,1),
-              j:clampN((B('jawOpen')-0.05)/0.6,0,1),
-              pk:clampN((Math.max(B('mouthPucker'),B('mouthFunnel')*0.9)-0.3)/0.4,0,1),
-              pr:clampN(((B('mouthPressLeft')+B('mouthPressRight'))/2-0.25)/0.35,0,1),
-              sh:clampN((B('mouth'+side(1))-B('mouth'+side(0)))*2.5,-1,1)
+              s0:clampN(B('mouthSmile'+side(0))*1.6,0,1),s1:clampN(B('mouthSmile'+side(1))*1.6,0,1),
+              f0:clampN(B('mouthFrown'+side(0))*3,0,1),f1:clampN(B('mouthFrown'+side(1))*3,0,1),
+              j:clampN((B('jawOpen')-0.03)/0.5,0,1),
+              pk:clampN((Math.max(B('mouthPucker'),B('mouthFunnel')*0.9)-0.08)/0.35,0,1),
+              pr:clampN((((B('mouthPressLeft')+B('mouthPressRight'))/2)-0.08)/0.3,0,1),
+              sh:clampN((B('mouth'+side(1))-B('mouth'+side(0)))*3,-1,1)
             };
             fig.setFace({lid,brow,browT,m});
           }
