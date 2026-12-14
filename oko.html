@@ -190,7 +190,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   let delegateUsed='',msFace=0,msHand=0,fpsN=0,fpsT=0,fps=0,lastPerfAt=0;
   const track=[null,null];
   // sebesség: a kéz csak minden HAND_EVERY-edik kamerakép elemzésekor fut; a fej egyetlen simítása HEAD_MS
-  const HAND_EVERY=3,HEAD_MS=55;
+  const HAND_EVERY=1,HEAD_MS=55;
   let loopGen=0,lastVT=-1,detN=0;
   // csak akkor elemez, ha a kamera új képet adott (ugyanazt a képet nem kétszer)
   function schedule(gen){
@@ -211,7 +211,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   }
   async function camStart(){
     try{
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720},aspectRatio:{ideal:16/9}},audio:false});
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:360},frameRate:{ideal:30},aspectRatio:{ideal:16/9}},audio:false});
       vid.srcObject=stream;await vid.play();
     }catch(e){$('status').textContent='Nem kaptam kamerát. Engedélyezd a böngészőben, és próbáld újra.';return;}
     try{await loadModels();}catch(e){$('status').textContent='Oko szemei nem töltődtek be. Frissítsd az oldalt.';return;}
@@ -271,9 +271,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
           const eL=P(33),eR=P(263),nose=P(1);
           Ex=(eL.x+eR.x)/2;Ey=(eL.y+eR.y)/2;eyeD=Math.hypot(eR.x-eL.x,eR.y-eL.y)||1;
           {
-            // doboz a fejed köré: széltében ~12 szemtávolság, 4:3, a fej a felső harmadban
-            let w=Math.min(FW,eyeD*12),h=w*0.75;if(h>FH){h=FH;w=h/0.75;}
-            const ux=FW-Ex;let x=ux-w/2,y=Ey-h*0.32;
+            // doboz a fejed köré: széltében ~13 szemtávolság, 4:3, a fej a felső negyedben, hogy a hasad előtti kéz is beleférjen
+            let w=Math.min(FW,eyeD*13),h=w*0.75;if(h>FH){h=FH;w=h/0.75;}
+            const ux=FW-Ex;let x=ux-w/2,y=Ey-h*0.25;
             x=clampN(x,0,FW-w);y=clampN(y,0,FH-h);
             if(!roi)roi={x,y,w,h};
             else{const k=0.3;roi.x+=(x-roi.x)*k;roi.y+=(y-roi.y)*k;roi.w+=(w-roi.w)*k;roi.h+=(h-roi.h)*k;}
@@ -333,7 +333,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
               if(turns>=3&&track.some(t=>t&&t.y<-0.5)){lastWaveAt=now;say(pick(WAVE),3000);feel('boldog',2000);}
             }
           }else if(!(faceSeen&&eyeD)){track[0]=track[1]=null;}
-          fig.setHands(track[0]&&{x:track[0].x*0.55,y:track[0].y*0.5},track[1]&&{x:track[1].x*0.55,y:track[1].y*0.5});
+          // magasság: a természetes tartományod (fejed fölött ~3 szemtávolság … hasad előtt ~6) Oko teljes tartományára (-2,3 … 1,3 R)
+          const hy=y=>y*0.4-1.1;
+          fig.setHands(track[0]&&{x:track[0].x*0.55,y:hy(track[0].y)},track[1]&&{x:track[1].x*0.55,y:hy(track[1].y)});
         }
         if(!faceSeen){
           const away=now-awayStart;
