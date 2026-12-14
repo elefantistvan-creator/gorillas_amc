@@ -74,7 +74,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     const bodyG=el('g',{},svg);
     el('circle',{cx:0,cy:0,r:R,fill:'url(#oB)'},bodyG);
     el('circle',{cx:0,cy:0,r:R-0.5,fill:'none',stroke:'#cfe9ff','stroke-width':1,opacity:'.28'},bodyG);
-    const grain=el('g',{'clip-path':'url(#oC)',stroke:'#6b5847','stroke-width':Math.max(1,R*0.03),fill:'none',opacity:'.45'},bodyG);
+    // a csíkok mozognak a fejjel; a vágás egy külső, mozdulatlan csoporton van, így nem lógnak ki a testből
+    const grainClip=el('g',{'clip-path':'url(#oC)'},bodyG);
+    const grain=el('g',{stroke:'#6b5847','stroke-width':Math.max(1,R*0.03),fill:'none',opacity:'.45'},grainClip);
     el('path',{d:`M${-R*1.1} ${-R*0.2} Q0 ${-R*0.4} ${R*1.1} ${-R*0.12}`},grain);
     el('path',{d:`M${-R*1.1} ${R*0.38} Q0 ${R*0.22} ${R*1.1} ${R*0.46}`},grain);
     el('ellipse',{cx:-R*0.32,cy:-R*0.5,rx:R*0.3,ry:R*0.16,fill:'#fff',opacity:'.12',transform:'rotate(-18)'},bodyG);
@@ -83,11 +85,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     const brows=[0,1].map(()=>el('path',{fill:'none',stroke:EC,'stroke-width':Math.max(1.4,R*0.045),'stroke-linecap':'round',opacity:'.9',filter:'url(#oG)'},face));
     // száj: alapból nincs; mosolyra finom ív, nevetésre nyitott száj fogakkal, ásításra kerek száj
     const mcp=el('clipPath',{id:'oM'},defs),mClip=el('path',{},mcp);
-    const mouthFill=el('path',{fill:'#140d09',opacity:'0'},face);
-    const teethG=el('g',{'clip-path':'url(#oM)',opacity:'0'},face);
-    const teeth=el('rect',{fill:'#eafff9'},teethG);
-    const teethGaps=[0,1].map(()=>el('path',{stroke:'#140d09','stroke-width':Math.max(0.8,R*0.012),fill:'none'},teethG));
-    const mouth=el('path',{fill:'none',stroke:EC,'stroke-width':Math.max(1.4,R*0.045),'stroke-linecap':'round','stroke-linejoin':'round',opacity:'0',filter:'url(#oG)'},face);
+    // a testbe vágott száj: sötét belső, világosabb barna ajakszél, fent fogsor, lent nyelv
+    const mouthFill=el('path',{fill:'#120b07',opacity:'0'},face);
+    const tongue=el('ellipse',{fill:'#c4676a','clip-path':'url(#oM)',opacity:'0'},face);
+    const teeth=el('rect',{fill:'#f2ede4','clip-path':'url(#oM)',opacity:'0'},face);
+    const mouth=el('path',{fill:'none',stroke:'#7d6652','stroke-width':Math.max(1,R*0.025),'stroke-linecap':'round','stroke-linejoin':'round',opacity:'0'},face);
     const glassG=el('g',{fill:'none',stroke:'#e8eef5','stroke-width':Math.max(1.5,R*0.05),opacity:'0'},face);
     const lens=[el('rect',{rx:R*0.07},glassG),el('rect',{rx:R*0.07},glassG)];
     const bridge=el('path',{},glassG);
@@ -132,8 +134,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       for(let i=0;i<2;i++){
         const x=fx+exs[i]*(1-0.18*Math.abs(tx));xs.push(x);
         eyes[i].setAttribute('d',eyePath(i,x,fy+eyY,lid*mLid[i]));
-        const bw=R*0.15*E.pupil,by=fy+eyY-R*0.3-(E.browY+mBrow[i])*R*0.08;
-        brows[i].setAttribute('d',`M${x-bw} ${by} Q${x} ${by-R*0.05} ${x+bw} ${by}`);
+        const bw=R*0.19*E.pupil,by=fy+eyY-R*0.3-(E.browY+mBrow[i])*R*0.08;
+        brows[i].setAttribute('d',`M${x-bw} ${by} Q${x} ${by-R*0.065} ${x+bw} ${by}`);
         brows[i].setAttribute('transform',`rotate(${((i===0?-1:1)*(E.browTilt+mBrowT[i])*16).toFixed(1)} ${x} ${by})`);
         const lw=R*0.42*(1-0.2*Math.abs(tx)),lh=R*0.34;
         lens[i].setAttribute('x',x-lw/2);lens[i].setAttribute('y',fy+eyY-lh/2);lens[i].setAttribute('width',lw);lens[i].setAttribute('height',lh);
@@ -141,18 +143,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       {
         // száj: s = mosoly, j = nyitottság; egyetlen alak: két sarok, felső és alsó ív
         const sm=MC.s,jo=MC.j,vis=clamp(Math.max((sm-0.12)/0.18,(jo-0.12)/0.18),0,1);
-        const mx=fx,my=fy+R*0.4-R*0.035*sm,sc=1-0.18*Math.abs(tx);
-        const w=R*(0.12+0.15*sm-0.015*jo*(1-sm))*sc;
-        const topK=R*(0.13*sm*(1-0.5*jo)-0.2*jo*(1-sm)),botK=R*(0.13*sm+0.4*jo);
-        const d=`M${mx-w} ${my} C${mx-w*0.55} ${my+topK} ${mx+w*0.55} ${my+topK} ${mx+w} ${my} C${mx+w*0.55} ${my+botK} ${mx-w*0.55} ${my+botK} ${mx-w} ${my} Z`;
+        const mx=fx,my=fy+R*0.42-R*0.04*sm,sc=1-0.18*Math.abs(tx);
+        const w=R*Math.max(0.12,0.3+0.14*sm-0.18*jo*(1-sm))*sc;
+        const topK=R*(0.05*sm-0.2*jo*(1-sm)),botK=R*(0.17*sm+0.36*jo)+R*0.02*vis;
+        const d=`M${mx-w} ${my} C${mx-w*0.5} ${my+topK} ${mx+w*0.5} ${my+topK} ${mx+w} ${my} C${mx+w*0.6} ${my+botK} ${mx-w*0.6} ${my+botK} ${mx-w} ${my} Z`;
         mouth.setAttribute('d',d);mClip.setAttribute('d',d);mouthFill.setAttribute('d',d);
-        mouth.setAttribute('opacity',(0.95*vis).toFixed(2));mouthFill.setAttribute('opacity',vis.toFixed(2));
-        // fogak: csak nevetésnél (mosoly + nyitott száj), a felső ív alatt egy sáv
-        const th=clamp((sm-0.3)/0.3,0,1)*clamp((jo-0.1)/0.2,0,1)*vis;
-        const ty0=my+Math.min(0,topK)*0.75-R*0.05,ty1=my+topK*0.75+R*0.045;
+        mouth.setAttribute('opacity',(0.9*vis).toFixed(2));mouthFill.setAttribute('opacity',vis.toFixed(2));
+        // fogsor: mosolynál, ha a száj kicsit is nyitva van; a felső ív alatt egy sáv
+        const th=clamp((sm-0.25)/0.3,0,1)*clamp((jo-0.04)/0.15,0,1)*vis;
+        const ty0=my+Math.min(0,topK)*0.75-R*0.05,ty1=my+topK*0.75+R*0.055;
         teeth.setAttribute('x',mx-w);teeth.setAttribute('y',ty0);teeth.setAttribute('width',w*2);teeth.setAttribute('height',Math.max(0,ty1-ty0));
-        teethGaps.forEach((g,k)=>{const gx=mx+(k-0.5)*w*0.45;g.setAttribute('d',`M${gx} ${ty0} L${gx} ${ty1}`);});
-        teethG.setAttribute('opacity',th.toFixed(2));
+        teeth.setAttribute('opacity',th.toFixed(2));
+        // nyelv: nyitott szájnál, az alján
+        const tg=clamp((jo-0.08)/0.2,0,1)*vis,bot=my+botK*0.75;
+        tongue.setAttribute('cx',mx);tongue.setAttribute('cy',bot);tongue.setAttribute('rx',w*0.5);tongue.setAttribute('ry',R*(0.05+0.07*jo));
+        tongue.setAttribute('opacity',tg.toFixed(2));
       }
       const lw0=R*0.42*(1-0.2*Math.abs(tx));
       bridge.setAttribute('d',`M${xs[0]+lw0/2} ${fy+eyY-R*0.04} Q${(xs[0]+xs[1])/2} ${fy+eyY-R*0.12} ${xs[1]-lw0/2} ${fy+eyY-R*0.04}`);
