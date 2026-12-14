@@ -183,11 +183,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   let faceLm=null,handLm=null,look=null,lastBlinkAt=0,frameN=0;
   const proc=document.createElement('canvas');proc.width=480;proc.height=270;const pctx=proc.getContext('2d');
-  // doboz (ROI): ha megvan az arc, csak egy 4:3-as dobozt elemzünk körülötted (fej, váll, karnyújtásnyi tér).
+  // doboz (ROI): ha megvan az arc, csak egy 16:9-es dobozt elemzünk körülötted (fej, váll, karnyújtásnyi tér).
   // Koordináták a "teljes képen" (FW szélesség), tükrözés nélkül. roi=null → az egész képen keres.
-  const FW=480,ROI_W=400,ROI_H=300;let FH=270,roi=null,roiMiss=0;
+  const FW=480;let FH=270,roi=null,roiMiss=0;
   // mérés
-  let delegateUsed='',msFace=0,msHand=0,fpsN=0,fpsT=0,fps=0,lastPerfAt=0;
+  let handsFound=0,delegateUsed='',msFace=0,msHand=0,fpsN=0,fpsT=0,fps=0,lastPerfAt=0;
   const track=[null,null];
   // sebesség: a kéz csak minden HAND_EVERY-edik kamerakép elemzésekor fut; a fej egyetlen simítása HEAD_MS
   const HAND_EVERY=1,HEAD_MS=55;
@@ -255,7 +255,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
         const vw=FW,vh=FH,sc=(vid.videoWidth||FW)/FW;
         // az elemzett terület: doboz, vagy ha nincs, az egész kép
         const A=roi?{x:roi.x,y:roi.y,w:roi.w,h:roi.h}:{x:0,y:0,w:FW,h:FH};
-        const pw=roi?ROI_W:FW,ph=roi?ROI_H:FH;
+        const pw=FW,ph=FH; // a doboz is 16:9, így az elemzett kép mérete mindig ugyanaz
         if(proc.width!==pw||proc.height!==ph){proc.width=pw;proc.height=ph;}
         pctx.drawImage(vid,A.x*sc,A.y*sc,A.w*sc,A.h*sc,0,0,pw,ph);
         // elemzett képből (0..1) → teljes kép, tükrözve: a képernyőn a te jobbod jobbra van
@@ -271,12 +271,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
           const eL=P(33),eR=P(263),nose=P(1);
           Ex=(eL.x+eR.x)/2;Ey=(eL.y+eR.y)/2;eyeD=Math.hypot(eR.x-eL.x,eR.y-eL.y)||1;
           {
-            // doboz a fejed köré: széltében ~13 szemtávolság, 4:3, a fej a felső negyedben, hogy a hasad előtti kéz is beleférjen
-            let w=Math.min(FW,eyeD*13),h=w*0.75;if(h>FH){h=FH;w=h/0.75;}
-            const ux=FW-Ex;let x=ux-w/2,y=Ey-h*0.25;
-            x=clampN(x,0,FW-w);y=clampN(y,0,FH-h);
-            if(!roi)roi={x,y,w,h};
-            else{const k=0.3;roi.x+=(x-roi.x)*k;roi.y+=(y-roi.y)*k;roi.w+=(w-roi.w)*k;roi.h+=(h-roi.h)*k;}
+            // doboz a fejed köré: 16:9 mint a kép, ~16 szemtávolság széles (kinyújtott kar is belefér), a fej a felső negyedben.
+            // ha így is majdnem az egész kép, akkor inkább az egész képet nézzük
+            const w=eyeD*16,h=w*FH/FW;
+            if(w>=FW*0.85)roi=null;
+            else{
+              const ux=FW-Ex,x=clampN(ux-w/2,0,FW-w),y=clampN(Ey-h*0.25,0,FH-h);
+              if(!roi)roi={x,y,w,h};
+              else{const k=0.3;roi.x+=(x-roi.x)*k;roi.y+=(y-roi.y)*k;roi.w+=(w-roi.w)*k;roi.h+=(h-roi.h)*k;}
+            }
           }
           // elmozdulás a két szem távolságához mérve, plusz a fej elfordulása az orrhoz képest
           const dx=(Ex-vw/2)/eyeD,dy=(Ey-vh*0.42)/eyeD;
@@ -305,6 +308,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
             t1=performance.now();
             const hr=handLm.detectForVideo(proc,now+1);
             msHand=msHand*0.85+(performance.now()-t1)*0.15;
+            handsFound=(hr.landmarks||[]).length;
             const pts=(hr.landmarks||[]).map(h=>{
               const q=toFull((h[0].x+h[9].x)/2,(h[0].y+h[9].y)/2);
               // edge: a csukló az elemzett kép alsó szélén van → épp most jön be, még nem számít újként
@@ -345,7 +349,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
         while(transitions.length&&now-transitions[0]>90000)transitions.shift();
         if((transitions.length>=8||motionAvg>18)&&now-lastBusyAt>120000){lastBusyAt=now;feel('gyanakvó',3000);say(pick(BUSY),6000);}
         fpsN++;if(now-fpsT>=1000){fps=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;}
-        if(now-lastPerfAt>500){lastPerfAt=now;$('perf').textContent=`arc ${msFace.toFixed(0)} ms · kéz ${msHand.toFixed(0)} ms · ${fps} kép/mp · ${delegateUsed} · ${roi?'doboz':'egész kép'}`;}
+        if(now-lastPerfAt>500){lastPerfAt=now;$('perf').textContent=`arc ${msFace.toFixed(0)} ms · kéz ${msHand.toFixed(0)} ms (${handsFound} kéz) · ${fps} kép/mp · ${delegateUsed} · ${roi?'doboz':'egész kép'}`;}
       }
     }catch(e){}
     schedule(gen);
