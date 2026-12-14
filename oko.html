@@ -230,7 +230,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   // a kezek most csak kísérők (nem követik a kamerát); true → újra követik
   const HANDS_ON=false;
   // ha a kacsintás fordítva jön ki (te a jobbat csukod, Oko is a jobbat a képernyőn), ezt kell átírni true-ra
-  const SWAP_SIDES=false;
+  const SWAP_SIDES=true;
   let loopGen=0,lastVT=-1,detN=0;
   // csak akkor elemez, ha a kamera új képet adott (ugyanazt a képet nem kétszer)
   function schedule(gen){
@@ -336,8 +336,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
           {
             // mimika: Oko tükörkép, a képernyő bal oldali szeme a te jobb szemed
             const side=i=>((i===0)!==SWAP_SIDES)?'Right':'Left';
-            const lidOf=b=>1-clampN((b-0.25)/0.4,0,0.95);
-            const lid=[0,1].map(i=>lidOf(bs['eyeBlink'+side(i)]||0));
+            // kevésbé érzékeny: nagyobb holtsáv, és a két szem együtt mozog, amíg a különbség kicsi
+            // (a természetes kis eltérést nem másolja); csak határozott kacsintásnál válnak szét
+            const lidOf=b=>1-clampN((b-0.4)/0.35,0,0.95);
+            let b0=bs['eyeBlink'+side(0)]||0,b1=bs['eyeBlink'+side(1)]||0;
+            {const avg=(b0+b1)/2,k=clampN((Math.abs(b0-b1)-0.25)/0.2,0,1);b0=avg+(b0-avg)*k;b1=avg+(b1-avg)*k;}
+            const lid=[lidOf(b0),lidOf(b1)];
             const inner=bs.browInnerUp||0;
             const brow=[0,1].map(i=>clampN(((inner*0.6+(bs['browOuterUp'+side(i)]||0)*0.8)-(bs['browDown'+side(i)]||0)*0.9)*2.4,-1.2,1.6));
             const browT=[0,1].map(i=>clampN((bs['browDown'+side(i)]||0)*1.2-inner*0.6,-0.6,0.9));
