@@ -10,7 +10,7 @@
 :root{color-scheme:dark;--bg:#141b24;--card:#1e2a37;--line:#33465b;--ink:#e8eef5;--mut:#93a6ba;--acc:#ffb38a}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
-#room{position:fixed;inset:0;background:radial-gradient(ellipse 55% 60% at 50% 45%,rgba(143,242,218,.08),transparent 70%),linear-gradient(#1b2633 0%,#16202b 74%,#121a23 74%,#0e151c 100%)}
+#room{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse 55% 60% at 50% 45%,rgba(143,242,218,.08),transparent 70%),linear-gradient(#1b2633 0%,#16202b 74%,#121a23 74%,#0e151c 100%)}
 #fig{z-index:3}
 #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:10;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
 button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-height:44px;cursor:pointer}
@@ -28,11 +28,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #bubble.left::after{left:auto;right:-22px}
 #bubble::before{content:"";position:absolute;left:-10px;top:50%;width:18px;height:18px;background:#f4f8fb;border-radius:50%;transform:translateY(-50%)}
 #bubble::after{content:"";position:absolute;left:-22px;top:calc(50% + 10px);width:9px;height:9px;background:#f4f8fb;border-radius:50%}
-#set{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9;max-width:min(380px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-#set h2{font-size:16px;margin:0 0 8px}
-#set p{font-size:14px;color:var(--mut);margin:6px 0}
+#set,#feelp{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9;max-width:min(380px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+#set h2,#feelp h2{font-size:16px;margin:0 0 8px}
+#set p,#feelp p{font-size:14px;color:var(--mut);margin:6px 0}
 #set input{width:100%;font:inherit;font-size:16px;background:#111a24;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
-#set .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#set .row,#feelp .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 #cam canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #meas{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:76px;z-index:8;width:min(300px,calc(100vw - 32px));background:rgba(30,42,55,.92);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px}
 #meas .r{display:grid;grid-template-columns:7.5em 1fr;gap:8px;align-items:center;margin:3px 0}
@@ -41,6 +41,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #meas .k{position:absolute;top:-2px;bottom:-2px;width:2px;background:#8ff2da}
 #meas .ev{margin-top:6px;color:var(--mut);min-height:1.3em}
 #meas .ev b{color:var(--acc)}
+@media (max-width:600px){#feelp{left:8px;right:8px;max-width:none;padding:8px 10px}#feelp h2,#feelp p{display:none}#feelp .row{margin:0;gap:6px}#feelp button{font-size:13px;padding:5px 9px}}
 @media (prefers-reduced-motion:reduce){#bubble{transition:none}}
 </style>
 </head>
@@ -53,12 +54,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <button id="bBase">Alapállás</button>
   <button id="bCal">Kalibrálás</button>
   <button id="bMeas">Mérés</button>
+  <button id="bFeel">Érzések</button>
   <button id="bSet">Beállítás</button>
   <span id="perf" style="color:var(--acc);font-size:13px;font-variant-numeric:tabular-nums"></span>
   <span id="status">Kapcsold be a kamerát, és Oko rád néz.</span>
 </div>
 <div id="cam" hidden><video id="vid" playsinline muted></video><canvas id="ov"></canvas></div>
 <div id="meas" hidden><div id="mbars"></div><div class="ev" id="mev">Események: –</div><div class="ev">Csík = amit Oko használ, türkiz vonal = nyers mérés. Bal/jobb: ahogy a képernyőn látod.</div></div>
+<div id="feelp" hidden><h2>Érzések</h2><div class="row" id="feelBtns"></div><p>Egy érzés 8 másodpercig tart.</p></div>
 <div id="set" hidden>
   <h2>Okos szem</h2>
   <p>Az okos szem félpercenként egy kis képet küld a Claude-nak (Haiku), és megmondja, mi változott: szemüveg, sapka, kávé, ásítás. Ehhez a saját API-kulcsod kell, ami csak ebben a böngészőben marad.</p>
@@ -363,6 +366,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     let mirror=false,winkI=-1,winkStart=0;const WINK_MS=420;
     const mBrow=[0,0],mBrowT=[0,0],MT={brow:[0,0],browT:[0,0],m:{s0:0,s1:0,f0:0,f1:0,j:0,pk:0,pr:0,sh:0}},MC={s0:0,s1:0,f0:0,f1:0,j:0,pk:0,pr:0,sh:0};
     const handT=[null,null];
+    // pózok (gondolkodik, integet, mutat): saját tekintet, száj, fejdöntés és kezek
+    let pose=null,poseSince=0,headZ=0;const think={side:1,next:0};
     function winkAmt(now){if(winkI<0)return 0;const p=(now-winkStart)/WINK_MS;if(p>=1){winkI=-1;return 0;}return p<0.2?p/0.2:p<0.7?1:(1-p)/0.3;}
     function update(s){
       host.style.left=(s.cx-cx)+'px';host.style.top=(s.floor-shadowY)+'px';
@@ -372,7 +377,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       const hr=host.getBoundingClientRect(),ox=hr.left+cx,oy=hr.top+cy;
       const vx=s.target.x-ox,vy=s.target.y-oy,d=Math.hypot(vx,vy)||1,kk=Math.min(1,d/(R*4));
       let wantX=clamp(vx/d*kk,-1,1),wantY=clamp(vy/d*kk,-1,1);if(s.look){wantX=clamp(s.look.x,-1,1);wantY=clamp(s.look.y,-1,1);}
-      tx+=(wantX-tx)*(1-Math.exp(-dt/headT));ty+=(wantY-ty)*(1-Math.exp(-dt/headT));
+      const pph=((now-poseSince)/1000)%3.2;let hT=headT;
+      if(pose==='gondolkodik'){if(now>think.next){think.side=Math.random()<.7?1:-1;think.next=now+2500+Math.random()*2500;}wantX=think.side*.5;wantY=-.7;hT=Math.max(headT,360);}
+      else if(pose==='integet'){wantX=0;wantY=-.05;}
+      else if(pose==='mutat'){if(pph<2.1){wantX=.8;wantY=-.05;}else{wantX=0;wantY=0;}}
+      tx+=(wantX-tx)*(1-Math.exp(-dt/hT));ty+=(wantY-ty)*(1-Math.exp(-dt/hT));
       {const aB=1-Math.exp(-dt/60);for(let i=0;i<2;i++){mBrow[i]+=(MT.brow[i]-mBrow[i])*aB;mBrowT[i]+=(MT.browT[i]-mBrowT[i])*aB;}for(const k in MC)MC[k]+=(MT.m[k]-MC[k])*aB;}
       // pislogás: esemény, végigfut; ha a kamera lát, Oko a te pislogásodat követi
       const sleepy=clamp(1-E.open,0,1);
@@ -384,7 +393,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       const t=(now-t0)/1000,bob=Math.sin(t*1.6)*.035;let jy=0,sq=0;
       if(hopStart>=0){const ph=(now-hopStart)/380;if(ph>=hopN)hopStart=-1;else{const h=Math.abs(Math.sin(Math.PI*ph)),env=Math.min(1,ph/0.15,(hopN-ph)/0.15);jy=.75*h;sq=0.13*(1-h)*env;}}
       G.root.position.y=bob+jy;
-      G.body.rotation.y=tx*.42; G.body.rotation.x=ty*.22;
+      const hzT=pose==='gondolkodik'?-.12:pose==='integet'?-.08:pose==='mutat'?.05:0;headZ+=(hzT-headZ)*(1-Math.exp(-dt/220));
+      G.body.rotation.y=tx*.42; G.body.rotation.x=ty*.22; G.body.rotation.z=headZ;
       G.body.scale.set((1+sq)*1.04,(1-sq)*.96,1+sq);
       G.shadow.scale.set(1.7*(1-G.root.position.y*.5),.3,1); G.shadow.material.opacity=clamp(1-G.root.position.y*1.2,.2,1);
       // arc: kifejezés (setExpr) vagy a kamerából jövő mimika (setFace)
@@ -399,6 +409,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
         mc=clamp(.45+.5*sm-.9*E.tilt*.6,-1,1)*(1-surprise); mo=clamp(sm*.45+surprise*.7,0,1);
         mw=.5+.16*sm-.2*surprise; curl=.5*(1-surprise); asym=.15; ll=sm*.35;
       }
+      if(pose==='gondolkodik'){mc=-.28;mw=.26;mo=0;asym=.6;ll=0;}
+      else if(pose==='integet'){mc=.9;mo=.5;mw=.66;ll=.25;}
+      else if(pose==='mutat'){mc=.7;mo=.18;mw=.5;asym=.2;ll=.15;}
       const lu0=clamp((1-E.open)*.95,0,.9), lidTilt=E.tilt*.35+E.browTilt*.25;
       G.eyes.forEach((e,i)=>{
         const k=.72-ll*.4;
@@ -410,7 +423,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       });
       G.brows.forEach((br,i)=>{
         const wl=(winkI>=0&&i!==winkI)?.03*winkAmt(now):0;
-        br.m.position.y=E.browY*.035+mBrow[i]*.05+wl;
+        const bA=pose==='gondolkodik'?(br.side<0?.07:-.07*.25):0;
+        br.m.position.y=E.browY*.035+mBrow[i]*.05+wl+bA;
         br.m.rotation.z=br.side*(E.browTilt*.4+mBrowT[i]*.5);
       });
       const m={w:mw,o:mo,c:mc,curl,t:mt,asym};
@@ -420,11 +434,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       G.hands.forEach((h,i)=>{
         const side=i?1:-1;let wx=side*(1.35-0.22*E.squeeze)+tx*.18,wy=G.root.position.y-.22-E.squeeze*.12+Math.sin(t*1.9+i*1.7)*.05;
         if(handT[i]){wx=clamp(handT[i].x,-2.8,2.8);wy=-clamp(handT[i].y,-2.3,1.3);}
-        const k2=1-Math.exp(-dt/(handT[i]?90:(i?190:150)));h.position.x+=(wx-h.position.x)*k2;h.position.y+=(wy-h.position.y)*k2;
+        let wz=.1,ws=1,hs=handT[i]?90:(i?190:150);const ry=G.root.position.y;
+        if(pose==='gondolkodik'){
+          if(i===0){const v=new T3.Vector3(-.24,-.64,.98).applyEuler(G.body.rotation);wx=v.x;wy=v.y+ry+Math.pow(Math.max(0,Math.sin(t*4.5)),6)*.035;wz=v.z;ws=.82;hs=120;}
+          else{wx=1.02;wy=-.4+ry;wz=-.6;hs=160;}
+        }else if(pose==='integet'&&i===1){wx=1.18+Math.sin(t*9)*.13;wy=.5+Math.abs(Math.cos(t*9))*.05+ry;wz=.3;hs=70;}
+        else if(pose==='mutat'&&i===1){const pk=pph<2.1?Math.pow(Math.max(0,Math.sin(pph*2*Math.PI/1.05)),3)*.16:0;wx=1.22+pk;wy=-.02+ry;wz=.85+pk*.4;hs=110;}
+        const k2=1-Math.exp(-dt/hs);h.position.x+=(wx-h.position.x)*k2;h.position.y+=(wy-h.position.y)*k2;h.position.z+=(wz-h.position.z)*k2;
+        const sc=h.scale.x+(ws-h.scale.x)*k2;h.scale.set(sc,sc,sc);
       });
       G.R.render(G.scene,G.cam);
     }
-    return {update,setExpr(x){T={...DEF,...(x||{})};},setGlasses(on){gT=on?0.95:0;},
+    return {update,setExpr(x){T={...DEF,...(x||{})};const p=(x&&x.pose)||null;if(p!==pose){pose=p;poseSince=performance.now();}},setGlasses(on){gT=on?0.95:0;},
       setFace(f){if(!f){mirror=false;MT.brow=[0,0];MT.browT=[0,0];MT.m={s0:0,s1:0,f0:0,f1:0,j:0,pk:0,pr:0,sh:0};return;}mirror=true;MT.brow=f.brow;MT.browT=f.browT;MT.m=f.m;},
       setSpeed(ms){headT=ms;},blink(){if(blinkStart<0){blinkStart=performance.now();blinkDur=140;}},
       wink(i){winkI=i;winkStart=performance.now();},setHands(a,b){handT[0]=a;handT[1]=b;},jump(n=2){hopStart=performance.now();hopN=n;},R};
@@ -439,14 +460,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   const FEEL={
     nyugodt:{}, 'kíváncsi':{open:1.15,browY:0.5,pupil:1.15}, boldog:{smile:0.85,browY:0.3},
     meglepett:{open:1.4,pupil:0.65,browY:1}, 'gyanakvó':{open:0.45,tilt:-0.3,browY:-0.4,browTilt:-0.3},
-    'álmos':{open:0.3,browY:-0.2}, szomorú:{open:0.75,tilt:0.8,browTilt:0.9,browY:0.1}
+    'álmos':{open:0.3,browY:-0.2}, szomorú:{open:0.75,tilt:0.8,browTilt:0.9,browY:0.1},
+    gondolkodik:{pose:'gondolkodik'}, integet:{pose:'integet',smile:0.8}, 'tippet mutat':{pose:'mutat'}
   };
   const room=$('room'),bubble=$('bubble');
   let fig,W,H,floorY,figCx;
   function build(){
-    W=innerWidth;H=innerHeight;floorY=Math.round(H*0.74);figCx=(typeof measOn!=='undefined'&&measOn&&W>700)?W*0.62:W/2;
+    W=innerWidth;H=innerHeight;floorY=Math.round(H*0.74);const mOn=typeof measOn!=='undefined'&&measOn&&W>700;figCx=mOn?W*0.62:W/2;
+    // Oko akkora, amekkora elfér: a gombsor alja és a padló között (a fej teteje kb. 2.45R a padló fölött),
+    // oldalra a kezekkel együtt (integetés, mutatás) kb. 1.75R kell; mérés nézetben a jobb oldali csíkok helyét is kihagyja
+    const barB=$('bar').getBoundingClientRect().bottom, side=mOn?Math.min(figCx,W-316-figCx):W/2-8;
+    const size=Math.max(48,Math.min((floorY-barB-14)/2.45,side/1.75));
     $('fig').innerHTML='';
-    fig=Oko($('fig'),{size:Math.max(48,Math.min(110,W*0.14,H*0.16)),hands:false});
+    fig=Oko($('fig'),{size,hands:false});
     fig.setExpr(FEEL[mood]||{});fig.setGlasses(glasses);fig.setSpeed(camOn?HEAD_MS:170);
   }
   let mood='nyugodt',moodUntil=0,glasses=false;
@@ -461,8 +487,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   function placeBubble(){
     // mérés nézetben a jobb oldalt a csíkok foglalják, ezért a buborék Oko bal oldalára kerül
     const R=fig.R,left=measOn&&W>700;bubble.classList.toggle('left',left);
-    bubble.style.left=(left?Math.max(8,figCx-R*1.9-bubble.offsetWidth):Math.min(W-40,figCx+R*1.9))+'px';
-    const bh=bubble.offsetHeight||48;bubble.style.top=(floorY-R*2.6-bh/2)+'px';
+    const bw=bubble.offsetWidth||200;
+    bubble.style.left=(left?Math.max(8,figCx-R*1.5-bw):Math.max(8,Math.min(W-bw-8,figCx+R*1.5)))+'px';
+    const bh=bubble.offsetHeight||48,barB=$('bar').getBoundingClientRect().bottom;bubble.style.top=Math.max(barB+6,floorY-R*2.4-bh/2)+'px';
   }
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const clampN=(v,a,b)=>v<a?a:v>b?b:v;
@@ -804,7 +831,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   let key='';try{key=localStorage.getItem('oko.key')||'';}catch(e){}
   let smartOn=false,smartBusy=false,prevDesc='',calls=0;
   $('key').value=key?'••••••••':'';
-  $('bSet').onclick=()=>{$('set').hidden=!$('set').hidden;};
+  $('bSet').onclick=()=>{$('set').hidden=!$('set').hidden;if(!$('set').hidden)$('feelp').hidden=true;};
+  $('bFeel').onclick=()=>{$('feelp').hidden=!$('feelp').hidden;if(!$('feelp').hidden)$('set').hidden=true;};
+  for(const k of Object.keys(FEEL)){const b=document.createElement('button');b.textContent=k;b.onclick=()=>feel(k,8000);$('feelBtns').appendChild(b);}
   $('bKey').onclick=()=>{const v=$('key').value.trim();if(v&&!v.startsWith('•')){key=v;try{localStorage.setItem('oko.key',v);}catch(e){}$('key').value='••••••••';}$('set').hidden=true;};
   $('bKeyDel').onclick=()=>{key='';try{localStorage.removeItem('oko.key');}catch(e){}$('key').value='';};
   $('bSmart').onclick=()=>{
