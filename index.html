@@ -27,7 +27,7 @@
   .ico{width:34px;height:34px;border-radius:9px;border:0;background:rgba(12,14,26,.45);display:flex;align-items:center;justify-content:center;gap:4px;padding:0;flex-direction:row}
   .ico i{display:block;width:4px;height:14px;background:rgba(255,255,255,.85);border-radius:1px}
   #bMenu{flex-direction:column;gap:3px} .ico b{display:block;width:16px;height:2.5px;background:rgba(255,255,255,.85);border-radius:1px}
-  #pauseOv{position:fixed;inset:0;background:rgba(11,20,48,.86);display:none;flex-direction:row;flex-wrap:wrap;gap:10px;align-content:center;justify-content:center;z-index:8;padding:0 10vw}
+  #pauseOv{position:fixed;inset:0;background:rgba(11,20,48,.96);overflow:auto;display:none;flex-direction:row;flex-wrap:wrap;gap:10px;align-content:center;justify-content:center;z-index:8;padding:0 10vw}
   #pauseOv h2{flex-basis:100%;text-align:center;margin:0 0 6px;color:var(--gold);font:400 34px 'Anton',Impact,sans-serif;letter-spacing:.12em}
   .box{display:none;flex-direction:column;align-items:center}
   .bigIn{font:800 30px system-ui;width:260px;text-align:center;border-radius:10px;border:0;padding:8px;margin:8px 0}
@@ -80,7 +80,21 @@
     background:linear-gradient(180deg,#24345f,#18264a);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 0 #0a0f1f;cursor:pointer}
   #overlay .btn:active,#pauseOv .btn:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 0 #0a0f1f}
   #overlay .btn:not(.alt):not(.ghost),#pauseOv .btn:not(.alt):not(.ghost){background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1606;border-color:rgba(255,230,150,.5)}
-  #overlay .btn.ghost,#pauseOv .btn.ghost{background:transparent;box-shadow:none;color:var(--ink2);border-color:rgba(233,237,243,.22)}
+  #overlay .btn.ghost,#pauseOv .btn.ghost{background:#111d3f;box-shadow:none;color:var(--ink2);border-color:rgba(233,237,243,.22)}
+  /* short landscape phones: everything has to fit, the page can't scroll (touch-action:none) */
+  @media (max-height:480px){
+    #overlay{padding:8px 16px}
+    #overlay h1{margin:0 0 4px} #overlay h1 img{height:min(22vh,96px)}
+    #overlay p{margin:3px 0} .box{gap:7px}
+    #overlay .btn,#pauseOv .btn{padding:9px 16px;font-size:17px}
+    #codeIn,.bigIn{font-size:28px;padding:5px;margin:4px 0}
+    #codeBig{font-size:40px;margin:2px 0 6px} #qr img,#qr canvas{width:120px;height:120px}
+    #joinBox{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:560px}
+    #joinBox>p:first-child,#joinStatus{flex-basis:100%}
+    #joinStatus:empty{display:none}
+    #overlay .build{margin-top:4px!important}
+    #pauseOv{gap:7px} #pauseOv h2{font-size:26px;margin:0}
+  }
   #overlay small{font-family:system-ui;font-size:12px;opacity:.8}
   .box{gap:10px}
   #menu,#playBox,#onlineBox{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:520px}
@@ -232,7 +246,7 @@
     <p id="joinStatus"></p>
     <button class="btn ghost" id="bBack2">BACK</button>
   </div>
-  <p style="font-size:11px;opacity:.45;margin-top:10px">build 35</p>
+  <p class="build" style="font-size:11px;opacity:.45;margin-top:10px">build 36</p>
 </div>
 <div id="unlockToast" style="position:fixed;left:50%;top:64px;transform:translateX(-50%);display:none;z-index:8;max-width:80vw;padding:8px 14px;border-radius:10px;background:rgba(10,14,28,.9);border:1px solid rgba(255,209,102,.6);color:#e8eef8;font:600 14px system-ui;text-align:center;pointer-events:none"></div>
 <div id="rpause" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.6);z-index:7;color:#ffd166;font:700 26px system-ui;pointer-events:none;text-shadow:0 2px 8px #000"><span>paused</span></div>
@@ -1149,7 +1163,7 @@ function render(now){
   if(TT()>0 && (!retro || turnClock<=10) && !roundOver && !bananas.length && !shotActive && sh.alive && turnWait<=0){
     const tc=Math.ceil(turnClock); ctx.font='bold 30px system-ui'; ctx.textAlign='center';
     ctx.fillStyle=tc<=3?'#ff5a4e':'#ffffff'; ctx.fillText(tc,sh.x,sh.y-128); }
-  if(!retro && !roundOver && !bananas.length && !shotActive && !holding && sh.alive && Net.myTurn() && !(GM==='cpu'&&turn===1) && turnWait<=0 && hintT>0){
+  if(!retro && !paused && document.getElementById('overlay').style.display==='none' && !roundOver && !bananas.length && !shotActive && !holding && sh.alive && Net.myTurn() && !(GM==='cpu'&&turn===1) && turnWait<=0 && hintT>0){
     ctx.font='bold 26px system-ui'; ctx.textAlign='center'; ctx.globalAlpha=Math.min(1,hintT)*.85; ctx.fillStyle='#fff';
     ctx.fillText(mouseMode?'PRESS AND DRAG TO AIM':S.ctrl==='touch'?'HOLD AND DRAG BACK TO AIM':'HOLD THE SCREEN AND TURN THE PHONE',WW/2,WH-120); ctx.globalAlpha=1; }
   if(!roundOver && !bananas.length && !shotActive && sh.alive){ ctx.fillStyle=PCOL[turn]; ctx.beginPath(); const mx=sh.x, my=sh.y-106+Math.sin(now/200)*3; ctx.moveTo(mx-8,my-10); ctx.lineTo(mx+8,my-10); ctx.lineTo(mx,my); ctx.fill(); }
